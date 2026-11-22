@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regelmaessig/viewmodels/cycle_history_view_model.dart';
 import 'package:regelmaessig/views/cycle/cycle_history_view.dart';

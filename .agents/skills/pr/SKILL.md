@@ -11,6 +11,11 @@ metadata:
 
 Use this template for writing the PR body:
 
+Before writing or reviewing a PR for Flutter/Dart, Go, web/API, or mobile code,
+read and apply [the repository's agenten.md](agents/agenten.md) and, for every
+change to this offline app, [the offline and air-gap policy](agents/offline.md).
+Treat their completion criteria and checklists as mandatory.
+
 ```markdown
 ## Summary
 
