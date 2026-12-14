@@ -39,16 +39,18 @@ void main() {
       ),
       matching: find.byType(Container),
     );
-    const labels = ['Home', 'Zyklusverlauf', 'Datentransfer'];
+    const labels = ['Home', 'Zyklusverlauf', 'Datentransfer', 'Einstellungen'];
     const icons = [
       Icons.home_outlined,
       Icons.calendar_month_outlined,
       Icons.sync_alt_rounded,
+      Icons.settings_outlined,
     ];
     const content = [
       'Noch keine Zyklusdaten',
       'Noch keine Einträge',
       'Auf ein neues Gerät wechseln?',
+      'Verwalte deine lokalen Daten und die Privatsphäre dieser App.',
     ];
     Finder tab(int index) =>
         find.descendant(of: navigation, matching: find.text(labels[index]));
@@ -80,7 +82,7 @@ void main() {
 
     expectSelected(0);
     // Covers all six directed transitions, including jumps across the middle.
-    for (final target in [1, 2, 0, 2, 1, 0]) {
+    for (final target in [1, 2, 3, 0, 2, 1, 0]) {
       final start = tester.getCenter(circle).dx;
       final end = tester.getCenter(tab(target)).dx;
       await tester.tap(tab(target));

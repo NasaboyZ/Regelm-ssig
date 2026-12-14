@@ -15,6 +15,7 @@ import 'cycle/cycle_history_view.dart';
 import '../widgets/cycle/cycle_summary_card.dart';
 import 'home/home_view.dart';
 import 'transfer/transfer_view.dart';
+import 'settings/settings_view.dart';
 
 class MainView extends StatefulWidget {
   const MainView({super.key, this.trackingRepository, this.reminders});
@@ -143,6 +144,7 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
             onRecordDay: _record,
           ),
           TransferView(trackingRepository: _tracking),
+          SettingsView(trackingRepository: _tracking),
         ],
       ),
     ),

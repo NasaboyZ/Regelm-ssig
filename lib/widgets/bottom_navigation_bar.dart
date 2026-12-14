@@ -6,7 +6,7 @@ class AppBottomNavigationBar extends StatelessWidget {
     super.key,
     required this.selectedIndex,
     required this.onItemSelected,
-  }) : assert(selectedIndex >= 0 && selectedIndex < 3);
+  }) : assert(selectedIndex >= 0 && selectedIndex < 4);
 
   final int selectedIndex;
   final ValueChanged<int> onItemSelected;
@@ -35,7 +35,7 @@ class AppBottomNavigationBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 280),
                 curve: Curves.easeInOutCubic,
                 top: 0,
-                left: constraints.maxWidth / 3 * (selectedIndex + 0.5) - 28,
+                left: constraints.maxWidth / 4 * (selectedIndex + 0.5) - 28,
                 child: IgnorePointer(
                   child: Container(
                     width: 56,
@@ -62,6 +62,7 @@ class AppBottomNavigationBar extends StatelessWidget {
                     Icons.calendar_month_outlined,
                   ),
                   _item(context, 2, 'Datentransfer', Icons.sync_alt_rounded),
+                  _item(context, 3, 'Einstellungen', Icons.settings_outlined),
                 ],
               ),
             ],

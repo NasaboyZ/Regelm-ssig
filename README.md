@@ -9,6 +9,9 @@ farbigen Multi-Layer-QR-Code, ohne Server, ohne Cloud, ohne Konto.
 
 ## Was die App ist
 
+Eine visuelle High-Level-Übersicht der App gibt es in der
+[App-Übersicht](docs/app_uebersicht.md).
+
 Eine datenschutzfreundliche App zum Erfassen und Übertragen sensibler
 Gesundheitsdaten. Die Daten bleiben lokal auf dem Gerät und verlassen es nur
 verschlüsselt. Für den Wechsel auf ein neues Gerät werden sie optisch übertragen,

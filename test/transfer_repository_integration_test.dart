@@ -17,6 +17,9 @@ class MemoryTrackingStorage implements TrackingStorage {
 
   @override
   Future<void> write(TrackingSnapshot snapshot) async => value = snapshot;
+
+  @override
+  Future<void> clear() async => value = TrackingSnapshot();
 }
 
 void main() {

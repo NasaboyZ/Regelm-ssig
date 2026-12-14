@@ -26,6 +26,11 @@ class MemoryStorage implements TrackingStorage {
     if (failWrite) throw StateError('Write failed');
     this.value = value;
   }
+
+  @override
+  Future<void> clear() async {
+    value = TrackingSnapshot();
+  }
 }
 
 class FakeReminders implements AppointmentReminders {

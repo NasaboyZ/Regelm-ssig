@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" role="img" aria-labelledby="title desc">
+  <title id="title">Architektur des sicheren Offline-Transfers</title>
+  <desc id="desc">Flutter besitzt UI, Kamera, Biometrie, Repository und SQLCipher. Go besitzt Kompression, Kryptografie, Chunking und MLQR. Der Transfer läuft ausschließlich optisch zwischen den Geräten.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#52616D"/>
+    </marker>
+    <style>
+      .title{font:700 32px sans-serif;fill:#172B3A}
+      .section{font:700 24px sans-serif;fill:#172B3A}
+      .label{font:700 20px sans-serif;fill:#172B3A}
+      .text{font:18px sans-serif;fill:#172B3A}
+      .small{font:16px sans-serif;fill:#52616D}
+      .box{stroke:#52616D;stroke-width:2;rx:18}
+      .arrow{stroke:#52616D;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+      .dashed{stroke-dasharray:9 7}
+    </style>
+  </defs>
+  <rect width="1600" height="1050" fill="#FFFFFF"/>
+  <text x="800" y="55" text-anchor="middle" class="title">Sicherer Offline-Transfer: Flutter, Go und optischer Kanal</text>
+  <text x="800" y="88" text-anchor="middle" class="small">Kein Server, kein WLAN, kein Bluetooth, keine Cloud</text>
+
+  <rect x="45" y="125" width="665" height="760" fill="#F8FBF6" stroke="#83909A" stroke-width="2" rx="28"/>
+  <text x="80" y="170" class="section">Altes Telefon – Flutter und Go</text>
+  <rect x="80" y="205" width="285" height="118" class="box" fill="#F4D1D2"/>
+  <text x="222" y="245" text-anchor="middle" class="label">Lokale Freigabe</text>
+  <text x="222" y="275" text-anchor="middle" class="text">Biometrie / OS-Gerätecode</text>
+  <rect x="395" y="205" width="275" height="118" class="box" fill="#DCEBCF"/>
+  <text x="532" y="245" text-anchor="middle" class="label">Flutter UI</text>
+  <text x="532" y="275" text-anchor="middle" class="text">Pairing und Bestätigung</text>
+  <rect x="80" y="380" width="590" height="130" class="box" fill="#DCEBCF"/>
+  <text x="375" y="420" text-anchor="middle" class="label">TrackingSnapshot und Repository</text>
+  <text x="375" y="452" text-anchor="middle" class="text">Daten bleiben in Flutter und SQLCipher</text>
+  <rect x="80" y="570" width="590" height="160" class="box" fill="#D1DFF6"/>
+  <text x="375" y="610" text-anchor="middle" class="label">Go Transferengine</text>
+  <text x="375" y="643" text-anchor="middle" class="text">Kompression · ECDH/HKDF · AES-GCM</text>
+  <text x="375" y="675" text-anchor="middle" class="text">Chunking · MLQR-Raster</text>
+  <rect x="80" y="790" width="590" height="58" class="box" fill="#FAF0DD"/>
+  <text x="375" y="827" text-anchor="middle" class="label">Bildschirm mit Pairing- und Daten-QRs</text>
+
+  <rect x="890" y="125" width="665" height="760" fill="#F8FBF6" stroke="#83909A" stroke-width="2" rx="28"/>
+  <text x="925" y="170" class="section">Neues Telefon – Flutter und Go</text>
+  <rect x="925" y="205" width="285" height="118" class="box" fill="#F4D1D2"/>
+  <text x="1067" y="245" text-anchor="middle" class="label">Lokale Freigabe</text>
+  <text x="1067" y="275" text-anchor="middle" class="text">Biometrie / OS-Gerätecode</text>
+  <rect x="1240" y="205" width="275" height="118" class="box" fill="#DCEBCF"/>
+  <text x="1377" y="245" text-anchor="middle" class="label">Flutter UI</text>
+  <text x="1377" y="275" text-anchor="middle" class="text">Pairing und Sicherheitscode</text>
+  <rect x="925" y="380" width="590" height="130" class="box" fill="#DCEBCF"/>
+  <text x="1220" y="420" text-anchor="middle" class="label">Kamera und MLQR-Decoder</text>
+  <text x="1220" y="452" text-anchor="middle" class="text">Pairing-QR lesen · Chunks sammeln</text>
+  <rect x="925" y="570" width="590" height="160" class="box" fill="#D1DFF6"/>
+  <text x="1220" y="610" text-anchor="middle" class="label">Go Transferengine</text>
+  <text x="1220" y="643" text-anchor="middle" class="text">Chunkprüfung · AES-GCM</text>
+  <text x="1220" y="675" text-anchor="middle" class="text">Dekompression · Payloadvalidierung</text>
+  <rect x="925" y="790" width="590" height="58" class="box" fill="#DCEBCF"/>
+  <text x="1220" y="827" text-anchor="middle" class="label">Repository und SQLCipher – atomarer Import</text>
+
+  <path d="M670 818 C760 870 840 870 925 818" class="arrow dashed"/>
+  <text x="800" y="920" text-anchor="middle" class="label">öffentlicher optischer Kanal</text>
+  <text x="800" y="950" text-anchor="middle" class="small">Die QR-Bilder dürfen beobachtet werden; die Payload bleibt AES-GCM-verschlüsselt.</text>
+
+  <path d="M222 323 L222 380" class="arrow"/>
+  <path d="M532 323 L532 380" class="arrow"/>
+  <path d="M375 510 L375 570" class="arrow"/>
+  <path d="M375 730 L375 790" class="arrow"/>
+  <path d="M1067 323 L1067 380" class="arrow"/>
+  <path d="M1377 323 L1377 380" class="arrow"/>
+  <path d="M1220 510 L1220 570" class="arrow"/>
+  <path d="M1220 730 L1220 790" class="arrow"/>
+
+  <text x="800" y="1005" text-anchor="middle" class="small">Sicherheitsentscheidung: Beide Geräte zeigen denselben Code und bestätigen vor dem Import.</text>
+</svg>

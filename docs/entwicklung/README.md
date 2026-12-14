@@ -26,6 +26,12 @@ Hier stehen die Anleitungen zum Starten, Prüfen und Anschauen der App-Daten.
 - [MLQR-Transfer-Durchbruch](qr_transfer_durchbruch.adoc): Vorher-Nachher-
   Erklärung der kompakteren Sequenz, des Laufzeitmodells und der offenen
   Benchmark-Fragen.
+- [Transferarchitektur Flutter/Go](transfer_architektur_flutter_go.md):
+  Verantwortungsgrenze, Material-3-UI, FFI-Batching, Performance-Messung und
+  Offline-Datenfluss. Grafik: [Transferarchitektur](diagramme/transfer-architektur.svg).
+- [OWASP-/MASVS-Sicherheitskonzept](../erkenntnisse/009_transfer_sicherheit_owasp_masvs.md):
+  Begründung in Ich-Form für A04, A06, A07 und A08 sowie Anforderungen an
+  Pairing, Biometrie, Integrität und Replay-Schutz.
 - [Architektur von Regelmässig](architektur.adoc): MVVM-Übersicht für
   Webentwickler mit konkreten Klassen, UI-State, Repository und Storage sowie
   einer separaten Grafik zur Verschlüsselung. Details stehen direkt darunter.

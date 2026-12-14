@@ -49,6 +49,12 @@ mlqr.render duration_ms=71 packets=8 sequences=2 max_layers=5 success=true
 
 ## Performance und optischer Transfer
 
+- [x] Verantwortungsgrenze für Flutter, Go, FFI und Material-3-UI dokumentieren;
+      siehe [Transferarchitektur](transfer_architektur_flutter_go.md).
+- [ ] FFI auf vollständige Payload-/Chunk-Batches begrenzen; keine Aufrufe pro
+      Byte, Modul oder Kameraevent.
+- [ ] Für den sicheren passphraselosen Transfer einen versionierten
+      ECDH-/HKDF-Sitzungsschlüssel statt Passphrase-FFI definieren.
 - [ ] Ein Jahr reale Zyklusdaten als Benchmark fixieren.
 - [ ] Encoding p50/p95 und Peak-Speicher auf Android messen.
 - [ ] Encoding p50/p95 und Peak-Speicher auf iOS messen.

@@ -6,6 +6,7 @@ import '../models/period_entry.dart';
 abstract interface class TrackingStorage {
   Future<TrackingSnapshot> read();
   Future<void> write(TrackingSnapshot snapshot);
+  Future<void> clear();
 }
 
 /// Local, platform-protected persistence behind an exchangeable storage API.
@@ -45,4 +46,7 @@ class SecureTrackingStorage implements TrackingStorage {
     _legacyFormat = canKeepLegacyFormat;
     return storage.write(key: _key, value: jsonEncode(json));
   }
+
+  @override
+  Future<void> clear() => storage.delete(key: _key);
 }

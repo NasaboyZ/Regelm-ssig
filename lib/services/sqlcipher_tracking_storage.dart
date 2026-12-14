@@ -337,6 +337,21 @@ class SqlCipherTrackingStorage implements TrackingStorage {
     });
   }
 
+  @override
+  Future<void> clear() async {
+    final db = await _database();
+    await db.transaction((txn) async {
+      for (final table in [
+        'day_entries',
+        'custom_categories',
+        'period_entries',
+        'tracking_settings',
+      ]) {
+        await txn.delete(table);
+      }
+    });
+  }
+
   /// Create a new adapter to reopen with newly supplied keys.
   Future<void> close() async {
     _closed = true;
