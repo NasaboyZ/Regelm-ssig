@@ -131,26 +131,29 @@ class RecordViewModel extends ChangeNotifier {
     );
   }
 
-  int categoryCount(TrackingCategory category) {
-    var count = category.groups.fold(
-      0,
-      (n, g) => n + (entry.selections[g.id]?.length ?? 0),
-    );
-    count += entry.customValues[category.id]?.length ?? 0;
-    if (category.id == 'bleeding') {
-      count += _periods.where((p) => p.contains(selectedDay)).length;
+  bool hasSavedCategory(TrackingCategory category) {
+    final snapshot = repository.snapshot;
+    if (category.id == 'bleeding' &&
+        snapshot.periods.any((period) => period.contains(selectedDay))) {
+      return true;
     }
-    if (category.id == 'notes' && entry.note.trim().isNotEmpty) {
-      count++;
+    final day = snapshot.days[selectedDay];
+    if (day == null) return false;
+    if (category.groups.any(
+          (group) => day.selections[group.id]?.isNotEmpty ?? false,
+        ) ||
+        (day.customValues[category.id]?.any(
+              (value) => value.trim().isNotEmpty,
+            ) ??
+            false)) {
+      return true;
     }
-    if (category.id == 'appointments') {
-      count += entry.appointments.length;
-    }
-    if (category.id == 'measurements') {
-      count +=
-          (entry.temperature == null ? 0 : 1) + (entry.weight == null ? 0 : 1);
-    }
-    return count;
+    return switch (category.id) {
+      'notes' => day.note.trim().isNotEmpty,
+      'appointments' => day.appointments.isNotEmpty,
+      'measurements' => day.temperature != null || day.weight != null,
+      _ => false,
+    };
   }
 
   String? addCategory(String title) {

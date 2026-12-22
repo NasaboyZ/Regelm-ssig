@@ -42,7 +42,10 @@ class _StartupViewState extends State<StartupView> {
       if (!_onboardingViewModel.isComplete) {
         return OnboardingView(viewModel: _onboardingViewModel);
       }
-      return MainView(trackingRepository: widget.trackingRepository);
+      return MainView(
+        trackingRepository: widget.trackingRepository,
+        animateRecording: true,
+      );
     },
   );
 }

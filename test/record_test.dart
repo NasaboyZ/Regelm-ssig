@@ -46,8 +46,6 @@ TrackingGroup group(String id) =>
     trackingCategories.expand((c) => c.groups).singleWhere((g) => g.id == id);
 
 Future<void> openMood(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('category-bleeding')));
-  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('category-mood')));
   await tester.tap(find.byKey(const ValueKey('category-mood')));
   await tester.pumpAndSettle();
@@ -281,7 +279,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('today button starts with bleeding expanded and mood closed', (
+  testWidgets('today opens the overview and bleeding opens a detail page', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -292,14 +290,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Heute erfassen'));
     await tester.pumpAndSettle();
+    expect(find.text('Tageserfassung'), findsOneWidget);
+    expect(find.byKey(const ValueKey('flow-light')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('category-bleeding')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('flow-light')), findsOneWidget);
     expect(find.byKey(const ValueKey('mood-calm')), findsNothing);
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tageserfassung'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
 
   testWidgets(
-    'today button opens editor, draft dots update, save refreshes home',
+    'saving returns to the overview and allows recording another category',
     (tester) async {
       tester.view.physicalSize = const Size(403, 874);
       tester.view.devicePixelRatio = 1;
@@ -319,15 +324,40 @@ void main() {
       );
       expect(dot, findsNothing);
       await openMood(tester);
+      await tester.tap(find.byKey(const ValueKey('record-date')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ruhig'));
       await tester.tap(find.text('Ruhig'));
       await tester.pump();
       expect(dot, findsOneWidget);
       await tester.tap(find.text('Ruhig'));
       await tester.pump();
       expect(dot, findsNothing);
+      await tester.ensureVisible(find.text('Energiegeladen'));
       await tester.tap(find.text('Energiegeladen'));
       await tester.pump();
-      await tester.tap(find.text('Eintrag speichern · 1'));
+      await tester.tap(find.byKey(const ValueKey('record-save')));
+      await tester.pumpAndSettle();
+      const moodSaved = ValueKey('category-saved-mood');
+      const bleedingSaved = ValueKey('category-saved-bleeding');
+      expect(find.text('Tageserfassung'), findsOneWidget);
+      expect(find.byKey(moodSaved), findsOneWidget);
+      expect(find.byKey(bleedingSaved), findsNothing);
+      expect(find.byTooltip('Weitere Aktionen'), findsNothing);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('category-bleeding')),
+      );
+      await tester.tap(find.byKey(const ValueKey('category-bleeding')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const ValueKey('flow-light')));
+      await tester.tap(find.byKey(const ValueKey('flow-light')));
+      await tester.tap(find.byKey(const ValueKey('record-save')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(moodSaved), findsOneWidget);
+      expect(find.byKey(bleedingSaved), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Zurück'));
       await tester.pumpAndSettle();
       expect(find.byType(RecordView), findsNothing);
       expect(
@@ -379,6 +409,10 @@ void main() {
     expect(vm.entryDays, {today});
     await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
+    expect(find.text('Tageserfassung'), findsOneWidget);
+    expect(vm.entry.selections['mood'], {'calm'});
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
     expect(find.text('Änderungen speichern?'), findsOneWidget);
     await tester.tap(find.text('Weiter erfassen'));
     await tester.pumpAndSettle();
@@ -399,6 +433,8 @@ void main() {
       await tester.tap(find.text('Ruhig'));
       await tester.pump();
 
+      await tester.tap(find.byKey(const ValueKey('record-date')));
+      await tester.pumpAndSettle();
       final strip = find.byKey(const ValueKey('record-day-strip'));
       Finder day(DateTime date) =>
           find.byKey(ValueKey('record-day-${dayKey(date)}'));
@@ -466,10 +502,56 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('category-measurements')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('temperature')));
+      expect(vm.entry.temperature, isNull);
+      await tester.tap(find.byTooltip('Temperatur erhöhen'));
+      await tester.pump();
+      expect(vm.entry.temperature, 37.1);
       await tester.enterText(find.byKey(const ValueKey('temperature')), 'abc');
       await tester.pump();
       expect(find.text('Bitte gib eine gültige Zahl ein.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('saving the appointment screen includes the active form', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => RecordView(viewModel: vm),
+                ),
+              ),
+              child: const Text('Öffnen'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Öffnen'));
+    await tester.pumpAndSettle();
+    final category = find.byKey(const ValueKey('category-appointments'));
+    await tester.ensureVisible(category);
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('appointment-title')),
+      'Termin',
+    );
+    await tester.tap(find.byKey(const ValueKey('record-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tageserfassung'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('category-saved-appointments')),
+      findsOneWidget,
+    );
+    expect(storage.value!.days[today]!.appointments.single.title, 'Termin');
+    expect(reminders.scheduled!.days[today]!.appointments, hasLength(1));
+  });
 }

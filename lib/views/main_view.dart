@@ -18,7 +18,13 @@ import 'transfer/transfer_view.dart';
 import 'settings/settings_view.dart';
 
 class MainView extends StatefulWidget {
-  const MainView({super.key, this.trackingRepository, this.reminders});
+  const MainView({
+    super.key,
+    this.trackingRepository,
+    this.reminders,
+    this.animateRecording = false,
+  });
+  final bool animateRecording;
   final TrackingRepository? trackingRepository;
   final AppointmentReminders? reminders;
   @override
@@ -92,7 +98,8 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
       date: date,
     );
     final route = MaterialPageRoute<void>(
-      builder: (_) => RecordView(viewModel: viewModel),
+      builder: (_) =>
+          RecordView(viewModel: viewModel, animate: widget.animateRecording),
     );
     await Navigator.of(context).push(route);
     await route.completed;
