@@ -17,6 +17,31 @@ import 'package:regelmaessig/views/transfer/transfer_result_view.dart';
 import 'package:regelmaessig/views/transfer/transfer_view.dart';
 import 'support/fake_mlqr_camera.dart';
 
+class _PreviewController extends CameraController {
+  _PreviewController()
+    : super(
+        const CameraDescription(
+          name: 'rear',
+          lensDirection: CameraLensDirection.back,
+          sensorOrientation: 90,
+        ),
+        ResolutionPreset.high,
+      ) {
+    value = value.copyWith(
+      isInitialized: true,
+      previewSize: const Size(1920, 1080),
+    );
+  }
+
+  @override
+  Widget buildPreview() => const ColoredBox(color: Colors.black);
+}
+
+class _PreviewCamera extends FakeMlqrCamera {
+  @override
+  final CameraController controller = _PreviewController();
+}
+
 final frame = MlqrCameraFrame(
   width: 1,
   height: 1,
@@ -36,6 +61,47 @@ final decoded = MlqrDecoded(
 );
 
 void main() {
+  testWidgets('Scanner fills the width and maps focus into the cropped image', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final camera = _PreviewCamera();
+    addTearDown(camera.controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TransferReceiveView.inFlow(
+          viewModel: TransferReceiveViewModel(source: camera),
+          onResult: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final preview = find.ancestor(
+      of: find.byType(CameraPreview),
+      matching: find.byType(ClipRRect),
+    );
+    final rect = tester.getRect(preview);
+    expect(rect.width, greaterThan(350));
+    expect(find.byType(Divider), findsNothing);
+    await tester.tapAt(Offset(rect.center.dx, rect.top + rect.height / 4));
+    await tester.pump();
+    expect(camera.focusPoint?.dx, closeTo(0.5, 0.01));
+    expect(camera.focusPoint?.dy, closeTo(0.36, 0.01));
+
+    await tester.binding.setSurfaceSize(const Size(640, 320));
+    await tester.pumpAndSettle();
+    final hint = find.textContaining('Halte den QR-Code');
+    expect(
+      tester.getBottomLeft(preview).dy,
+      lessThan(tester.getTopLeft(hint).dy),
+    );
+    expect(find.text('Zur Rollenauswahl').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test(
     'BGRA and YUV conversion respects row padding and chroma pixel stride',
     () {

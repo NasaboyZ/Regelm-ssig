@@ -17,9 +17,10 @@ class MlqrRasterView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = math.min(constraints.maxWidth, maxExtent);
+        final availableHeight = math.min(constraints.maxHeight, maxExtent);
         final scale = math.min(
           availableWidth / raster.width,
-          maxExtent / raster.height,
+          availableHeight / raster.height,
         );
         final physicalModuleSize = (scale * pixelRatio).floor();
         if (physicalModuleSize < 1) {

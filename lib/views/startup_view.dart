@@ -80,6 +80,7 @@ class _StartupViewState extends State<StartupView> {
       return StartupArtboard(
         onComplete: () => setState(() => _completed = true),
         fallback: fallback,
+        allowAnimationStart: !_viewModel.isReady,
       );
     },
   );

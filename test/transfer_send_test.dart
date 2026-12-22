@@ -123,6 +123,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Landscape sender fits the whole QR code above the instructions',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(640, 320));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final viewModel = TransferSendViewModel.preview();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: TransferSendView.inFlow(viewModel: viewModel),
+        ),
+      );
+
+      final qr = tester.getRect(
+        find.descendant(
+          of: find.byType(MlqrRasterView),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      final hint = find.textContaining('Öffne den Scanner');
+      expect(qr.top, greaterThanOrEqualTo(12));
+      expect(qr.bottom, lessThan(tester.getTopLeft(hint).dy));
+      final raster = viewModel.frameAt(0).raster;
+      expect(qr.size.aspectRatio, closeTo(raster.width / raster.height, 0.001));
+      expect(find.text('Zur Rollenauswahl').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Send preview visual inspection', (tester) async {
     final path = Platform.environment['TRANSFER_PREVIEW_PATH'];
     for (final (variable, family) in [
