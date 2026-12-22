@@ -270,14 +270,6 @@ class RecordViewModel extends ChangeNotifier {
     return null;
   }
 
-  void removePeriod(String id) {
-    if (!canEdit) return;
-    _periods.removeWhere((p) => p.id == id);
-    _dirty = true;
-    saveError = null;
-    _notify();
-  }
-
   void clearDay() {
     _measurementInputs.removeWhere(
       (key, _) => key.startsWith('${dayKey(selectedDay)}:'),

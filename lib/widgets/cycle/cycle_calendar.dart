@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../models/calendar_date.dart';
 import '../../theme/app_colors.dart';
 
 const monthNames = [
@@ -15,8 +16,6 @@ const monthNames = [
   'November',
   'Dezember',
 ];
-bool sameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
 
 class CycleCalendar extends StatefulWidget {
   const CycleCalendar({

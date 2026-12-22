@@ -3,7 +3,7 @@ import '../../models/day_entry.dart';
 import '../../models/tracking_catalog.dart';
 import '../../theme/app_colors.dart';
 import '../../viewmodels/record_view_model.dart';
-import '../../widgets/cycle/cycle_calendar.dart' show monthNames, sameDay;
+import '../../widgets/cycle/cycle_calendar.dart' show monthNames;
 import 'appointment_dialog.dart';
 
 const _line = Color(0xFFE7E3E3);

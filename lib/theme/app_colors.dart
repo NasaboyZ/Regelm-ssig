@@ -32,8 +32,4 @@ class AppTypography {
     fontSize: 16,
     fontWeight: FontWeight.w400,
   );
-  static final TextStyle nav = GoogleFonts.inter(
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-  );
 }
