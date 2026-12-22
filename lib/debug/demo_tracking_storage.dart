@@ -14,4 +14,9 @@ class DemoTrackingStorage implements TrackingStorage {
   Future<void> write(TrackingSnapshot snapshot) async {
     _snapshot = snapshot;
   }
+
+  @override
+  Future<void> clear() async {
+    _snapshot = TrackingSnapshot();
+  }
 }

@@ -34,4 +34,11 @@ class TrackingRepository extends ChangeNotifier {
     _snapshot = snapshot;
     notifyListeners();
   }
+
+  Future<void> clear() async {
+    await storage.clear();
+    _snapshot = TrackingSnapshot();
+    _loaded = true;
+    notifyListeners();
+  }
 }

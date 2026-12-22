@@ -1,5 +1,7 @@
 /// Calendar arithmetic deliberately ignores local UTC offsets and DST.
 DateTime localDay(DateTime date) => DateTime(date.year, date.month, date.day);
+bool sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 DateTime addCalendarDays(DateTime date, int days) =>
     DateTime(date.year, date.month, date.day + days);
 int calendarDaysBetween(DateTime start, DateTime end) => DateTime.utc(

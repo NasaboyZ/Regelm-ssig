@@ -46,10 +46,6 @@ class CycleSummary {
   int? get daysUntilPredictedStart => predictedNextStart == null
       ? null
       : calendarDaysBetween(today, predictedNextStart!);
-  DateTime? get latestEntryDay {
-    final dates = entryDays.where((d) => !d.isAfter(today)).toList()..sort();
-    return dates.isEmpty ? null : dates.last;
-  }
 
   String get predictionExplanation => switch (predictionStatus) {
     PredictionStatus.missingStart => 'Periodenbeginn erfassen',

@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'repositories/tracking_repository.dart';
 import 'theme/app_colors.dart';
 import 'views/startup_view.dart';
 
@@ -21,7 +22,9 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.trackingRepository});
+
+  final TrackingRepository? trackingRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +33,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        textTheme: GoogleFonts.interTextTheme().apply(
+        textTheme: _interTextTheme().apply(
           bodyColor: AppColors.fontColor,
           displayColor: AppColors.fontColor,
         ),
@@ -49,7 +52,28 @@ class MyApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: AppColors.backgroundColor,
       ),
-      home: const StartupView(),
+      home: StartupView(trackingRepository: trackingRepository),
+    );
+  }
+
+  static TextTheme _interTextTheme() {
+    final theme = GoogleFonts.interTextTheme();
+    return TextTheme(
+      displayLarge: theme.displayLarge,
+      displayMedium: theme.displayMedium,
+      displaySmall: theme.displaySmall,
+      headlineLarge: theme.headlineLarge,
+      headlineMedium: theme.headlineMedium,
+      headlineSmall: theme.headlineSmall,
+      titleLarge: theme.titleLarge,
+      titleMedium: theme.titleMedium,
+      titleSmall: theme.titleSmall,
+      bodyLarge: theme.bodyLarge,
+      bodyMedium: theme.bodyMedium,
+      bodySmall: theme.bodySmall,
+      labelLarge: theme.labelLarge,
+      labelMedium: theme.labelMedium,
+      labelSmall: theme.labelSmall,
     );
   }
 }

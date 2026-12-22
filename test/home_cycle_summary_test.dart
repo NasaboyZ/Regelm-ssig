@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/cycle_demo_data.dart';
@@ -28,7 +28,7 @@ void main() {
     await model.load();
     await tester.pumpWidget(
       MaterialApp(
-        theme: ThemeData(textTheme: GoogleFonts.interTextTheme()),
+        theme: ThemeData(textTheme: const TextTheme()),
         home: Scaffold(
           body: HomeView(
             viewModel: model,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/mlqr_code.dart';
 import '../services/mlqr_encoder_service.dart';

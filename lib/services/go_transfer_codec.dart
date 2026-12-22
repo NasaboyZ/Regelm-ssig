@@ -7,6 +7,7 @@ import 'package:cbor/simple.dart';
 import 'package:ffi/ffi.dart';
 
 import '../models/day_entry.dart';
+import 'cbor_value_decoder.dart';
 import 'go_native_library.dart';
 import 'transfer_codec.dart';
 
@@ -148,7 +149,7 @@ final class GoTransferCodec extends TrackingSnapshotTransferCodec {
       if (object is! Map) {
         throw const TransferPayloadException('CBOR-Payload ist kein Snapshot.');
       }
-      return TrackingSnapshot.fromJson(_mapWithStringKeys(object));
+      return TrackingSnapshot.fromJson(decodeCborMapWithStringKeys(object));
     } finally {
       calloc.free(packedPointer);
       calloc.free(passPointer);
@@ -261,17 +262,6 @@ void _writeUint32(BytesBuilder builder, int value) {
     (value >> 8) & 255,
     value & 255,
   ]);
-}
-
-Map<String, dynamic> _mapWithStringKeys(Map<Object?, Object?> input) => {
-  for (final entry in input.entries)
-    if (entry.key is String) entry.key as String: _decodeValue(entry.value),
-};
-
-dynamic _decodeValue(dynamic value) {
-  if (value is Map) return _mapWithStringKeys(value);
-  if (value is List) return value.map(_decodeValue).toList();
-  return value;
 }
 
 int _readUint32(List<int> bytes, int offset) {

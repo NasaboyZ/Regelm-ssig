@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'calendar_date.dart';
 
 enum BleedingType { period, spotting }
@@ -14,14 +13,6 @@ class PeriodEntry {
     this.gapBefore = false,
   }) : start = localDay(start),
        end = end == null ? null : localDay(end);
-
-  static String newId() {
-    final random = Random.secure();
-    return List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-  }
 
   final String id;
   final DateTime start;

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:integration_test/integration_test.dart';
@@ -19,6 +19,7 @@ import 'package:regelmaessig/services/sqlcipher_tracking_storage.dart';
 import 'package:regelmaessig/services/tracking_storage.dart';
 import 'package:regelmaessig/viewmodels/record_view_model.dart';
 import 'package:regelmaessig/views/record/record_view.dart';
+import 'package:rive/rive.dart' as rive;
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
 class _Reminders implements AppointmentReminders {
@@ -27,12 +28,28 @@ class _Reminders implements AppointmentReminders {
 }
 
 Future<void> _openMood(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('category-bleeding')));
-  await tester.pumpAndSettle();
   await tester.ensureVisible(find.byKey(const ValueKey('category-mood')));
   await tester.tap(find.byKey(const ValueKey('category-mood')));
-  await tester.pumpAndSettle();
-  await tester.ensureVisible(find.byKey(const ValueKey('mood-calm')));
+  await tester.pump(const Duration(milliseconds: 300));
+  if (find.byType(rive.RiveWidget).evaluate().isEmpty) {
+    await tester.ensureVisible(find.byKey(const ValueKey('mood-calm')));
+  }
+}
+
+Future<void> _tapCalm(WidgetTester tester) async {
+  final artboard = find.byType(rive.RiveWidget);
+  if (artboard.evaluate().isEmpty) {
+    await tester.tap(find.text('Ruhig'));
+  } else {
+    final area = tester.getRect(artboard);
+    await tester.tapAt(
+      Offset(
+        area.left + area.width * 131 / 403,
+        area.top + area.height * 525 / 874,
+      ),
+    );
+  }
+  await tester.pump(const Duration(milliseconds: 200));
 }
 
 void main() {
@@ -377,13 +394,12 @@ void main() {
           isA<SqlCipherTrackingStorage>(),
         );
         await tester.tap(find.text('Heute erfassen'));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 400));
         await _openMood(tester);
-        await tester.tap(find.text('Ruhig'));
-        await tester.pump();
-        await tester.tap(find.text('Eintrag speichern · 1'));
-        await tester.pumpAndSettle();
-        expect(find.byType(RecordView), findsNothing);
+        await _tapCalm(tester);
+        await tester.tap(find.byKey(const ValueKey('record-save')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(RecordView), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         final selectedStorage =
             GetIt.instance<TrackingStorage>() as SqlCipherTrackingStorage;
@@ -615,11 +631,11 @@ void main() {
       await tester.tap(find.text('Öffnen'));
       await tester.pumpAndSettle();
       await _openMood(tester);
-      await tester.tap(find.text('Ruhig'));
-      await tester.pump();
-      await tester.tap(find.text('Eintrag speichern · 1'));
+      await _tapCalm(tester);
+      await tester.tap(find.byKey(const ValueKey('record-save')));
       await tester.pumpAndSettle();
-      expect(find.byType(RecordView), findsNothing);
+      expect(find.text('Tageserfassung'), findsOneWidget);
+      expect(find.byKey(const ValueKey('category-saved-mood')), findsOneWidget);
       await storage.close();
       final freshRepository = TrackingRepository(connect());
       addTearDown(freshRepository.dispose);

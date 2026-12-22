@@ -59,11 +59,8 @@ class TransferSendViewModel {
   final MlqrTransferSequence? transferSequence;
   final Duration codeInterval;
   MlqrCode get code => codes.first;
-  MlqrCode codeAt(int index) => codes[index];
   int get codeCount => frames.length;
   int get chunkCount => transferSequence?.chunkCount ?? codes.length;
-  int get maxLayersPerCode =>
-      transferSequence?.maxLayersPerCode ?? code.layers.length;
   int get maxQrVersion =>
       transferSequence?.maxQrVersion ?? (code.qrVersion ?? 0);
   int? get jsonBytes => transferSequence?.package.jsonLength;
@@ -82,5 +79,4 @@ class TransferSendViewModel {
       transferSequence?.maxPayloadLayersPerCode ?? code.payloadCount;
   int get temporalFrameCount => 0;
   TransferDisplayFrame frameAt(int index) => frames[index];
-  bool isTemporalAt(int index) => false;
 }

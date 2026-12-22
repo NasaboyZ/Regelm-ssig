@@ -10,7 +10,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const legacyKey = 'regelmaessig.tracking.v1';
   const secureStorage = FlutterSecureStorage();
-  const storage = SecureTrackingStorage(secureStorage);
+  final storage = SecureTrackingStorage(secureStorage);
 
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 

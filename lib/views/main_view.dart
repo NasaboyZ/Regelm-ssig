@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 import '../dependencies.dart';
 import '../repositories/tracking_repository.dart';
@@ -15,9 +15,16 @@ import 'cycle/cycle_history_view.dart';
 import '../widgets/cycle/cycle_summary_card.dart';
 import 'home/home_view.dart';
 import 'transfer/transfer_view.dart';
+import 'settings/settings_view.dart';
 
 class MainView extends StatefulWidget {
-  const MainView({super.key, this.trackingRepository, this.reminders});
+  const MainView({
+    super.key,
+    this.trackingRepository,
+    this.reminders,
+    this.animateRecording = false,
+  });
+  final bool animateRecording;
   final TrackingRepository? trackingRepository;
   final AppointmentReminders? reminders;
   @override
@@ -91,7 +98,8 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
       date: date,
     );
     final route = MaterialPageRoute<void>(
-      builder: (_) => RecordView(viewModel: viewModel),
+      builder: (_) =>
+          RecordView(viewModel: viewModel, animate: widget.animateRecording),
     );
     await Navigator.of(context).push(route);
     await route.completed;
@@ -143,6 +151,7 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
             onRecordDay: _record,
           ),
           TransferView(trackingRepository: _tracking),
+          SettingsView(trackingRepository: _tracking),
         ],
       ),
     ),

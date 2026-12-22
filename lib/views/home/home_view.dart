@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/period_entry.dart';
 import '../../viewmodels/home_view_model.dart';
@@ -117,7 +117,10 @@ class HomeView extends StatelessWidget {
         const SizedBox(height: 12),
         AppButton(label: 'Heute erfassen', onPressed: onRecord),
         const SizedBox(height: 12),
-        CycleSummaryCard(cycle: cycle, onDetails: onDetails),
+        CycleSummaryCard(
+          cycle: cycle,
+          onDetails: cycle.currentStart == null ? null : onDetails,
+        ),
         if (viewModel.forecastConsent == ForecastConsent.unknown &&
             cycle.currentStart != null) ...[
           const SizedBox(height: 12),

@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../models/calendar_date.dart';
 import '../../viewmodels/cycle_history_view_model.dart';
 import '../../widgets/cycle/cycle_calendar.dart'
-    show monthNames, sameDay, CalendarLegend;
+    show monthNames, CalendarLegend;
 
 const _orange = Color(0xFFD65D27);
 const _purple = Color(0xFF9076CF);
 const _muted = Color(0xFF626775);
 const _line = Color(0xFFE8E7EB);
-//vielleicht noch verbessern not good
 const _shortMonths = [
   'Jan',
   'Feb',

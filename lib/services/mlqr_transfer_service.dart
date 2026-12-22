@@ -29,10 +29,6 @@ class MlqrTransferSequence {
     0,
     (max, code) => code.payloadCount > max ? code.payloadCount : max,
   );
-  int get maxLayersPerCode => codes.fold<int>(
-    0,
-    (max, code) => code.layers.length > max ? code.layers.length : max,
-  );
   int get maxQrVersion => codes.fold<int>(
     0,
     (max, code) => (code.qrVersion ?? 0) > max ? code.qrVersion! : max,
@@ -40,10 +36,6 @@ class MlqrTransferSequence {
   List<int> get payloadLayersPerCode => [
     for (final code in codes) code.payloadCount,
   ];
-  List<int> get opticalLayersPerCode => [
-    for (final code in codes) code.layers.length,
-  ];
-  int get visibleFrameCount => codes.length;
 }
 
 /// Bridges the logical transfer chunks and the physical multi-layer images.
@@ -127,6 +119,7 @@ class MlqrTransferService {
     return _encodePackage(package, stopwatch.elapsed);
   }
 
+  //test
   int _recommendedChunkSize(String transferId, {required bool encrypted}) {
     var low = 32;
     var high = 1800;
@@ -230,25 +223,16 @@ class MlqrTransferService {
     Iterable<MlqrDecoded> decodedCodes, {
     required String passphrase,
   }) async {
-    final chunks = <TransferChunk>[];
-    for (final code in decodedCodes) {
-      for (final packet in code.packets) {
-        chunks.add(TransferChunk.fromBytes(packet));
-      }
-    }
-    return payloadCodec.decodeSnapshot(chunks, passphrase: passphrase);
+    return payloadCodec.decodeSnapshot(
+      _chunksFromDecodedCodes(decodedCodes),
+      passphrase: passphrase,
+    );
   }
 
   Future<TrackingSnapshot> decodeUnencryptedSnapshotForDevelopment(
     Iterable<MlqrDecoded> decodedCodes,
   ) async {
-    final chunks = <TransferChunk>[];
-    for (final code in decodedCodes) {
-      for (final packet in code.packets) {
-        chunks.add(TransferChunk.fromBytes(packet));
-      }
-    }
-    return payloadCodec.decodeSnapshot(chunks);
+    return payloadCodec.decodeSnapshot(_chunksFromDecodedCodes(decodedCodes));
   }
 
   TrackingSnapshot mergeIncomingSnapshot(
@@ -272,38 +256,28 @@ class MlqrTransferService {
     );
   }
 
-  Future<TrackingSnapshot> decodeSnapshotFromImages(
-    Iterable<MlqrRgbRaster> images, {
-    required String passphrase,
-  }) async {
-    final decoded = [for (final image in images) decoder.decodeImage(image)];
-    return decodeSnapshot(decoded, passphrase: passphrase);
-  }
-
   Future<TrackingSnapshot> decodeSnapshotFromMlqrCodes(
     Iterable<MlqrCode> codes, {
     required String passphrase,
   }) {
-    final decoded = [
-      for (final code in codes)
-        decoder.decodeRaster(
-          code.raster,
-          opticalLayerCount: code.layers.length,
-        ),
-    ];
-    return decodeSnapshot(decoded, passphrase: passphrase);
+    return decodeSnapshot(_decodeCodes(codes), passphrase: passphrase);
   }
 
   Future<TrackingSnapshot> decodeUnencryptedSnapshotFromMlqrCodesForDevelopment(
     Iterable<MlqrCode> codes,
   ) {
-    final decoded = [
-      for (final code in codes)
-        decoder.decodeRaster(
-          code.raster,
-          opticalLayerCount: code.layers.length,
-        ),
-    ];
-    return decodeUnencryptedSnapshotForDevelopment(decoded);
+    return decodeUnencryptedSnapshotForDevelopment(_decodeCodes(codes));
   }
+
+  List<TransferChunk> _chunksFromDecodedCodes(
+    Iterable<MlqrDecoded> decodedCodes,
+  ) => [
+    for (final code in decodedCodes)
+      for (final packet in code.packets) TransferChunk.fromBytes(packet),
+  ];
+
+  List<MlqrDecoded> _decodeCodes(Iterable<MlqrCode> codes) => [
+    for (final code in codes)
+      decoder.decodeRaster(code.raster, opticalLayerCount: code.layers.length),
+  ];
 }

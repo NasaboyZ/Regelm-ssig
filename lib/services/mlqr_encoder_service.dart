@@ -8,7 +8,6 @@ import '../models/mlqr_code.dart';
 /// DOI: 10.22436/jmcs.018.03.06. Independently implemented from the paper.
 class MlqrEncoderService {
   const MlqrEncoderService();
-
   static const maxPayloadLayers = 15;
   static const errorCorrectionLevel = QrErrorCorrectLevel.M;
 

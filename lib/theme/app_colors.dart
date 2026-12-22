@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
@@ -30,10 +30,6 @@ class AppTypography {
   );
   static final TextStyle body = GoogleFonts.inter(
     fontSize: 16,
-    fontWeight: FontWeight.w400,
-  );
-  static final TextStyle nav = GoogleFonts.inter(
-    fontSize: 12,
     fontWeight: FontWeight.w400,
   );
 }

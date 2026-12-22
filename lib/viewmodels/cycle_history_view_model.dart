@@ -1,6 +1,5 @@
+import '../models/calendar_date.dart';
 import 'cycle_view_model.dart';
-
-DateTime _date(DateTime value) => DateTime(value.year, value.month, value.day);
 
 /// Calendar navigation and data stay independent of Flutter widgets.
 class CycleHistoryViewModel extends CycleViewModel {
@@ -11,9 +10,9 @@ class CycleHistoryViewModel extends CycleViewModel {
     Set<DateTime> periodDays = const {},
     Set<DateTime> predictedDays = const {},
     Set<DateTime> entryDays = const {},
-  }) : _periodDays = Set.unmodifiable(periodDays.map(_date)),
-       _predictedDays = Set.unmodifiable(predictedDays.map(_date)),
-       _entryDays = Set.unmodifiable(entryDays.map(_date)) {
+  }) : _periodDays = Set.unmodifiable(periodDays.map(localDay)),
+       _predictedDays = Set.unmodifiable(predictedDays.map(localDay)),
+       _entryDays = Set.unmodifiable(entryDays.map(localDay)) {
     final now = today;
     _month = DateTime(now.year, now.month);
   }
@@ -25,24 +24,16 @@ class CycleHistoryViewModel extends CycleViewModel {
   Set<DateTime> get predictedDays =>
       repository == null ? _predictedDays : summary.predictedDays;
   Set<DateTime> get spottingDays => summary.spottingDays;
-  Set<DateTime> _entryDays;
+  final Set<DateTime> _entryDays;
   Set<DateTime> get entryDays =>
       repository == null ? _entryDays : summary.entryDays;
-  void setEntryDays(Set<DateTime> days) {
-    _entryDays = Set.unmodifiable(days.map(_date));
-    notifyListeners();
-  }
 
   late DateTime _month;
   DateTime? _selectedDay;
   DateTime? get selectedDay => _selectedDay;
-  DateTime get today => _date(clock());
+  DateTime get today => localDay(clock());
   DateTime get month => _month;
   bool get hasEntries => periodDays.isNotEmpty || entryDays.isNotEmpty;
-  List<DateTime> get nearbyMonths => List.generate(
-    5,
-    (index) => DateTime(month.year, month.month + index - 1),
-  );
 
   void selectMonth(DateTime value) {
     final next = DateTime(value.year, value.month);
@@ -54,7 +45,7 @@ class CycleHistoryViewModel extends CycleViewModel {
   void previousMonth() => selectMonth(DateTime(month.year, month.month - 1));
   void nextMonth() => selectMonth(DateTime(month.year, month.month + 1));
   void selectDay(DateTime value) {
-    final day = _date(value);
+    final day = localDay(value);
     if (_selectedDay == day) return;
     _selectedDay = day;
     _month = DateTime(day.year, day.month);

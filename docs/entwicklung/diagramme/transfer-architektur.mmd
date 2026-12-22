@@ -1,0 +1,39 @@
+flowchart LR
+    subgraph OLD[Altes Telefon]
+        OUI[Flutter UI und ViewModel]
+        OAUTH[Biometrie oder OS-Gerätecode]
+        OSNAP[TrackingSnapshot]
+        OGO[Go Transferengine]
+        OQR[MLQR-Anzeige]
+    end
+
+    subgraph NEW[Neues Telefon]
+        NQR[Pairing-QR-Anzeige]
+        NUI[Flutter UI und ViewModel]
+        NAUTH[Biometrie oder OS-Gerätecode]
+        NCAM[Kamera und MLQR-Decoder]
+        NGO[Go Transferengine]
+        NDB[Repository und SQLCipher]
+    end
+
+    OAUTH --> OUI
+    NAUTH --> NUI
+    NQR -->|öffentlicher Schlüssel + Challenge| NCAM
+    NCAM -->|Sender-Antwort-QR| OUI
+    OUI --> OGO
+    OSNAP --> OGO
+    OGO -->|X25519 + HKDF + AES-GCM + Chunking| OQR
+    OQR -->|verschlüsselte MLQR-Sequenz| NCAM
+    NCAM --> NGO
+    NGO -->|Chunks prüfen + entschlüsseln + dekomprimieren| NUI
+    NUI -->|Sicherheitscode vergleichen| OUI
+    NUI -->|vollständig validierter Snapshot| NDB
+
+    classDef flutter fill:#DCEBCF,stroke:#52616D,color:#172B3A;
+    classDef go fill:#D1DFF6,stroke:#52616D,color:#172B3A;
+    classDef auth fill:#F4D1D2,stroke:#52616D,color:#172B3A;
+    classDef channel fill:#FAF0DD,stroke:#52616D,color:#172B3A;
+    class OUI,OSNAP,NUI,NCAM,NDB flutter;
+    class OGO,NGO go;
+    class OAUTH,NAUTH auth;
+    class OQR,NQR channel;

@@ -21,6 +21,13 @@ library as `libregelmaessig_transfer.so` on Android or as an iOS framework/
 static archive. Flutter automatically falls back to the Dart implementation if
 the native library is not present.
 
+The responsibility split and performance boundary are documented in
+[`docs/entwicklung/transfer_architektur_flutter_go.md`](../../docs/entwicklung/transfer_architektur_flutter_go.md).
+Flutter owns UI, camera lifecycle, local authentication, repository and
+SQLCipher. Go owns CPU-heavy compression, cryptography, chunking and MLQR
+rendering. The FFI boundary is batch-oriented; it must not be called for
+individual bytes, QR modules or camera pixels.
+
 The exported functions are intentionally small C ABI seams:
 
 - `regelmaessig_transfer_encode`: compress, encrypt, chunk
