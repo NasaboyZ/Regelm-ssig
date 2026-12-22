@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 class StartupViewModel extends ChangeNotifier {
-  static const splashDuration = Duration(milliseconds: 1500);
+  static const splashDuration = Duration(milliseconds: 2500);
 
   Timer? _timer;
   bool _isReady = false;

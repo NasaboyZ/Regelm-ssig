@@ -23,6 +23,15 @@ class CycleHistoryViewModel extends CycleViewModel {
       repository == null ? _periodDays : summary.periodDays;
   Set<DateTime> get predictedDays =>
       repository == null ? _predictedDays : summary.predictedDays;
+  Set<DateTime> get forecastCalendarDays {
+    final start = summary.predictedNextStart;
+    final duration = summary.averagePeriodLength?.round();
+    if (start == null || duration == null) return predictedDays;
+    return {
+      for (var day = 0; day < duration; day++) addCalendarDays(start, day),
+    };
+  }
+
   Set<DateTime> get spottingDays => summary.spottingDays;
   final Set<DateTime> _entryDays;
   Set<DateTime> get entryDays =>
@@ -46,9 +55,10 @@ class CycleHistoryViewModel extends CycleViewModel {
   void nextMonth() => selectMonth(DateTime(month.year, month.month + 1));
   void selectDay(DateTime value) {
     final day = localDay(value);
-    if (_selectedDay == day) return;
+    final nextMonth = DateTime(day.year, day.month);
+    if (_selectedDay == day && _month == nextMonth) return;
     _selectedDay = day;
-    _month = DateTime(day.year, day.month);
+    _month = nextMonth;
     notifyListeners();
   }
 

@@ -8,8 +8,10 @@ import 'package:regelmaessig/services/appointment_reminders.dart';
 import 'package:regelmaessig/services/tracking_storage.dart';
 import 'package:regelmaessig/viewmodels/record_view_model.dart';
 import 'package:regelmaessig/views/main_view.dart';
+import 'package:regelmaessig/views/record/record_saved_view.dart';
+import 'package:regelmaessig/views/record/record_style.dart';
 import 'package:regelmaessig/views/record/record_view.dart';
-import 'package:regelmaessig/widgets/cycle/cycle_calendar.dart';
+import 'package:regelmaessig/widgets/cycle/cycle_dates.dart';
 
 class MemoryStorage implements TrackingStorage {
   TrackingSnapshot? value;
@@ -93,6 +95,25 @@ void main() {
       expect(vm.entryDays, isEmpty);
     },
   );
+
+  test('Only a net change to a recorded day has a confirmation date', () async {
+    await vm.load();
+    vm.addCategory('Schlaf');
+    vm.toggle(group('mood'), 'calm');
+    vm.toggle(group('mood'), 'calm');
+    await vm.save();
+    expect(vm.savedEntryDate, isNull);
+
+    vm.toggle(group('mood'), 'calm');
+    vm.selectDay(addCalendarDays(today, 1));
+    await vm.save();
+    expect(vm.savedEntryDate, today);
+
+    vm.selectDay(today);
+    vm.toggle(group('mood'), 'calm');
+    await vm.save();
+    expect(vm.savedEntryDate, isNull);
+  });
 
   test(
     'single and multiple choices can be selected, replaced and cleared',
@@ -261,6 +282,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Heute erfassen'), 120);
     await tester.tap(find.text('Heute erfassen'));
     await tester.pumpAndSettle();
     final record = tester.widget<RecordView>(find.byType(RecordView));
@@ -288,6 +310,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Heute erfassen'), 120);
     await tester.tap(find.text('Heute erfassen'));
     await tester.pumpAndSettle();
     expect(find.text('Tageserfassung'), findsOneWidget);
@@ -304,7 +327,7 @@ void main() {
   });
 
   testWidgets(
-    'saving returns to the overview and allows recording another category',
+    'Leaving a saved recording briefly confirms it before opening Home',
     (tester) async {
       tester.view.physicalSize = const Size(403, 874);
       tester.view.devicePixelRatio = 1;
@@ -316,7 +339,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Heute erfassen'));
+      final date = localDay(DateTime.now());
+      await tester.tap(find.byTooltip('Kalender'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(ValueKey('day-${date.year}-${date.month}-${date.day}')),
+      );
+      await tester.pumpAndSettle();
+      final recordDay = find.text('${shortCycleDate(date)} erfassen');
+      await tester.scrollUntilVisible(recordDay, 120);
+      await tester.tap(recordDay);
       await tester.pumpAndSettle();
       expect(find.byType(RecordView), findsOneWidget);
       final dot = find.byKey(
@@ -338,6 +370,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('record-save')));
       await tester.pumpAndSettle();
+      expect(find.text('Eintrag gespeichert'), findsNothing);
       const moodSaved = ValueKey('category-saved-mood');
       const bleedingSaved = ValueKey('category-saved-bleeding');
       expect(find.text('Tageserfassung'), findsOneWidget);
@@ -352,20 +385,41 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('flow-light')));
       await tester.tap(find.byKey(const ValueKey('flow-light')));
-      await tester.tap(find.byKey(const ValueKey('record-save')));
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eintrag gespeichert'), findsNothing);
+      expect(find.text('Tageserfassung'), findsOneWidget);
+      expect(find.byKey(bleedingSaved), findsNothing);
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+      final confirmation = find.byType(RecordSavedView);
+      expect(confirmation, findsOneWidget);
+      expect(
+        find.descendant(of: confirmation, matching: find.byIcon(Icons.check)),
+        findsOneWidget,
+      );
+      expect(find.text('Eintrag gespeichert'), findsOneWidget);
+      expect(find.text(recordDateLabel(date)), findsOneWidget);
+      expect(
+        find.descendant(
+          of: confirmation,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ButtonStyleButton || widget is IconButton,
+          ),
+        ),
+        findsNothing,
+      );
+      expect(find.text('Heute erfassen'), findsNothing);
+      await tester.pump(RecordSavedView.displayDuration);
+      await tester.pumpAndSettle();
+      expect(confirmation, findsNothing);
+      expect(find.byType(RecordView), findsNothing);
+      expect(repository.snapshot.entryDays, {date});
+      await tester.scrollUntilVisible(find.text('Heute erfassen'), 120);
+      await tester.tap(find.text('Heute erfassen'));
       await tester.pumpAndSettle();
       expect(find.byKey(moodSaved), findsOneWidget);
       expect(find.byKey(bleedingSaved), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Zurück'));
-      await tester.pumpAndSettle();
-      expect(find.byType(RecordView), findsNothing);
-      expect(
-        tester.widget<CycleCalendar>(find.byType(CycleCalendar)).entryDays,
-        {localDay(DateTime.now())},
-      );
-      await tester.tap(find.text('Heute erfassen'));
-      await tester.pumpAndSettle();
       await openMood(tester);
       expect(
         tester
@@ -373,13 +427,19 @@ void main() {
             .selected,
         isTrue,
       );
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+      expect(find.text('Eintrag gespeichert'), findsNothing);
+      expect(find.byType(RecordView), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     },
   );
 
-  testWidgets('built-in choices create drafts; back protects unsaved changes', (
+  testWidgets('Leaving automatically saves drafts and allows retry on error', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -411,12 +471,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tageserfassung'), findsOneWidget);
     expect(vm.entry.selections['mood'], {'calm'});
+    storage.failWrite = true;
     await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
-    expect(find.text('Änderungen speichern?'), findsOneWidget);
-    await tester.tap(find.text('Weiter erfassen'));
-    await tester.pumpAndSettle();
+    expect(find.text('Änderungen speichern?'), findsNothing);
+    expect(find.textContaining('Speichern fehlgeschlagen.'), findsOneWidget);
     expect(find.byType(RecordView), findsOneWidget);
+    expect(repository.snapshot.days, isEmpty);
+    storage.failWrite = false;
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RecordView), findsNothing);
+    expect(repository.snapshot.days[today]?.selections['mood'], {'calm'});
     expect(tester.takeException(), isNull);
   });
 

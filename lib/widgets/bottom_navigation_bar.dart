@@ -1,69 +1,122 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/app_colors.dart';
+
+import '../theme/tracking_design.dart';
+
+enum TrackingTab { today, calendar, history }
 
 class AppBottomNavigationBar extends StatelessWidget {
   const AppBottomNavigationBar({
     super.key,
-    required this.selectedIndex,
+    required this.selectedTab,
     required this.onItemSelected,
-  }) : assert(selectedIndex >= 0 && selectedIndex < 4);
+    required this.onTransfer,
+  });
 
-  final int selectedIndex;
-  final ValueChanged<int> onItemSelected;
+  final TrackingTab selectedTab;
+  final ValueChanged<TrackingTab> onItemSelected;
+  final VoidCallback onTransfer;
 
   @override
   Widget build(BuildContext context) {
-    final labelHeight = MediaQuery.textScalerOf(context).scale(11) * 1.3;
+    final shadow = selectedTab == TrackingTab.today
+        ? const <BoxShadow>[]
+        : const [
+            BoxShadow(
+              color: Color(0x26260F08),
+              offset: Offset(0, 4),
+              blurRadius: 5,
+            ),
+          ];
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: SizedBox(
-        height: 66 + labelHeight,
-        child: LayoutBuilder(
-          builder: (context, constraints) => Stack(
+      minimum: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 472),
+          child: Row(
             children: [
-              Positioned.fill(
-                top: 15,
+              Expanded(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.navigationBarBackground,
-                    borderRadius: BorderRadius.circular(48),
+                    color: TrackingColors.navigation,
+                    borderRadius: BorderRadius.circular(33),
+                    boxShadow: shadow,
                   ),
-                ),
-              ),
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeInOutCubic,
-                top: 0,
-                left: constraints.maxWidth / 4 * (selectedIndex + 0.5) - 28,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.fontColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.backgroundColor,
-                        width: 4,
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: SizedBox(
+                      height: 56,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth / 3;
+                          return Stack(
+                            children: [
+                              AnimatedPositioned(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 240),
+                                curve: Curves.easeOutCubic,
+                                left: width * selectedTab.index,
+                                width: width,
+                                top: 0,
+                                bottom: 0,
+                                child: const DecoratedBox(
+                                  decoration: ShapeDecoration(
+                                    color: TrackingColors.selection,
+                                    shape: StadiumBorder(),
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  for (final (tab, label, icon) in const [
+                                    (TrackingTab.today, 'Heute', Icons.home),
+                                    (
+                                      TrackingTab.calendar,
+                                      'Kalender',
+                                      Icons.calendar_today,
+                                    ),
+                                    (
+                                      TrackingTab.history,
+                                      'Verlauf',
+                                      Icons.bar_chart,
+                                    ),
+                                  ])
+                                    Expanded(
+                                      child: _NavigationItem(
+                                        label: label,
+                                        icon: icon,
+                                        selected: selectedTab == tab,
+                                        onTap: () => onItemSelected(tab),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
                 ),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _item(context, 0, 'Home', Icons.home_outlined),
-                  _item(
-                    context,
-                    1,
-                    'Zyklusverlauf',
-                    Icons.calendar_month_outlined,
+              const SizedBox(width: 10),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: TrackingColors.navigation,
+                  shape: BoxShape.circle,
+                  boxShadow: shadow,
+                ),
+                child: SizedBox.square(
+                  dimension: 66,
+                  child: _NavigationItem(
+                    label: 'Datenübertragung',
+                    icon: Icons.qr_code_scanner,
+                    onTap: onTransfer,
                   ),
-                  _item(context, 2, 'Datentransfer', Icons.sync_alt_rounded),
-                  _item(context, 3, 'Einstellungen', Icons.settings_outlined),
-                ],
+                ),
               ),
             ],
           ),
@@ -71,62 +124,41 @@ class AppBottomNavigationBar extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _item(BuildContext context, int index, String label, IconData icon) {
-    final selected = selectedIndex == index;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        child: ExcludeSemantics(
-          child: Material(
-            color: const Color.fromARGB(0, 0, 0, 0),
-            child: InkWell(
-              onTap: () => onItemSelected(index),
-              borderRadius: BorderRadius.circular(40),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: 62,
-                    child: AnimatedPadding(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeInOutCubic,
-                      padding: EdgeInsets.only(
-                        top: selected ? 0 : 20,
-                        bottom: selected ? 6 : 0,
-                      ),
-                      child: Center(
-                        child: TweenAnimationBuilder<Color?>(
-                          duration: const Duration(milliseconds: 180),
-                          tween: ColorTween(
-                            end: selected
-                                ? AppColors.backgroundColor
-                                : AppColors.fontColor,
-                          ),
-                          builder: (context, color, _) =>
-                              Icon(icon, color: color, size: 26),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: AppColors.fontColor,
-                      fontSize: 11,
-                      height: 1.2,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                    ),
-                  ),
-                ],
-              ),
+class _NavigationItem extends StatelessWidget {
+  const _NavigationItem({
+    required this.label,
+    required this.icon,
+    this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool? selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    onTap: onTap,
+    child: ExcludeSemantics(
+      child: Tooltip(
+        message: label,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Center(
+              child: Icon(icon, color: TrackingColors.paper, size: 28),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -55,15 +55,15 @@ void main() {
     tester,
   ) async {
     await showHome(tester);
-    await tester.scrollUntilVisible(
-      find.text('Aktueller Zyklus'),
-      150,
-      scrollable: find.byType(Scrollable).first,
+    Finder value(String label, String number) => find.descendant(
+      of: find
+          .ancestor(of: find.text(label), matching: find.byType(InkWell))
+          .first,
+      matching: find.text(number),
     );
-    expect(find.text('Ø Zyklus ≈ 28 Tage'), findsOneWidget);
-    expect(find.text('Ø Periode ≈ 5 Tage'), findsOneWidget);
-    expect(find.text('Aus 12 Zyklen'), findsOneWidget);
-    expect(find.text('Aus 13 Perioden'), findsOneWidget);
+    expect(value('Ø Zyklusdauer', '28'), findsOneWidget);
+    expect(value('Ø Periodendauer', '5'), findsOneWidget);
+    expect(find.text('Letzter Zyklus'), findsOneWidget);
   });
 
   testWidgets('Averages fit a narrow screen with enlarged text', (

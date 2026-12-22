@@ -380,26 +380,33 @@ void main() {
       await GetIt.instance.reset();
       try {
         app.main();
-        await tester.pumpAndSettle();
-        await tester.pump(const Duration(seconds: 2));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Weiter'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Weiter'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('App einrichten'));
+        final next = find.byKey(const ValueKey('startup-next'));
+        for (var i = 0; i < 60 && next.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(next);
+          await tester.pump(const Duration(milliseconds: 150));
+          await tester.pump(const Duration(milliseconds: 150));
+        }
         await tester.pumpAndSettle();
         expect(
           GetIt.instance<TrackingStorage>(),
           isA<SqlCipherTrackingStorage>(),
         );
+        await tester.scrollUntilVisible(find.text('Heute erfassen'), 120);
         await tester.tap(find.text('Heute erfassen'));
         await tester.pump(const Duration(milliseconds: 400));
         await _openMood(tester);
         await _tapCalm(tester);
         await tester.tap(find.byKey(const ValueKey('record-save')));
         await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
         expect(find.byType(RecordView), findsOneWidget);
+        expect(find.text('Eintrag gespeichert'), findsNothing);
+        await tester.tap(find.byTooltip('Zurück'));
+        await tester.pumpAndSettle();
+        expect(find.text('Eintrag gespeichert'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         final selectedStorage =
             GetIt.instance<TrackingStorage>() as SqlCipherTrackingStorage;

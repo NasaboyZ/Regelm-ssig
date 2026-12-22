@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../models/mlqr_code.dart';
+import '../repositories/tracking_repository.dart';
 import '../services/mlqr_encoder_service.dart';
 import '../services/mlqr_transfer_service.dart';
 
@@ -16,6 +17,18 @@ class TransferDisplayFrame {
 
 /// Preview model or a sequence of real transfer images.
 class TransferSendViewModel {
+  static Future<TransferSendViewModel> fromRepository(
+    TrackingRepository repository,
+  ) async {
+    await repository.load();
+    final sequence = await MlqrTransferService()
+        .encodeUnencryptedSnapshotForDevelopment(
+          repository.snapshot,
+          transferId: 'transfer-${DateTime.now().microsecondsSinceEpoch}',
+        );
+    return TransferSendViewModel.sequence(sequence);
+  }
+
   TransferSendViewModel.preview({
     MlqrEncoderService encoder = const MlqrEncoderService(),
   }) : isPreview = true,

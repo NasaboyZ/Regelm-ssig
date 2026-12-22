@@ -24,10 +24,6 @@ class AppTypography {
     fontSize: 28,
     fontWeight: FontWeight.w700,
   );
-  static final TextStyle splashScreen = GoogleFonts.bricolageGrotesque(
-    fontSize: 48,
-    fontWeight: FontWeight.w700,
-  );
   static final TextStyle body = GoogleFonts.inter(
     fontSize: 16,
     fontWeight: FontWeight.w400,

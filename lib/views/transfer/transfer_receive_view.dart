@@ -3,11 +3,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/transfer_result.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/tracking_design.dart';
 import '../../viewmodels/transfer_receive_view_model.dart';
 
 class TransferReceiveView extends StatefulWidget {
-  const TransferReceiveView({super.key, this.viewModel});
+  const TransferReceiveView({
+    super.key,
+    this.viewModel,
+    this.onShowCode,
+    this.onResult,
+  });
   final TransferReceiveViewModel? viewModel;
+  final VoidCallback? onShowCode;
+  final ValueChanged<TransferResult>? onResult;
 
   @override
   State<TransferReceiveView> createState() => _TransferReceiveViewState();
@@ -33,7 +41,12 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
     if (result != null && !_finished) {
       _finished = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.of(context).pop<TransferResult>(result);
+        if (!mounted) return;
+        if (widget.onResult case final callback?) {
+          callback(result);
+        } else {
+          Navigator.of(context).pop<TransferResult>(result);
+        }
       });
     }
     setState(() {});
@@ -64,6 +77,9 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
         !_model.paused &&
         camera != null &&
         camera.value.isInitialized;
+    if (widget.onShowCode case final onShowCode?) {
+      return _redesigned(ready ? camera : null, onShowCode);
+    }
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
       appBar: AppBar(
@@ -239,6 +255,150 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
       ),
     );
   }
+
+  Widget _redesigned(
+    CameraController? camera,
+    VoidCallback onShowCode,
+  ) => TrackingFlowPage(
+    header: TrackingBack(
+      label: 'Datenübertragung',
+      onPressed: () => Navigator.pop(context),
+    ),
+    content: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+      decoration: BoxDecoration(
+        color: TrackingColors.violet,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'QR-Code scannen',
+            textAlign: TextAlign.center,
+            style: TrackingType.title(29, color: TrackingColors.paper),
+          ),
+          const SizedBox(height: 24),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 268),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(23),
+                    border: Border.all(color: TrackingColors.paper, width: 2),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(23),
+                    child: ColoredBox(
+                      color: const Color(0xFF302839),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          LayoutBuilder(
+                            builder: (context, constraints) => GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapUp: camera == null
+                                  ? null
+                                  : (details) => _model.focusAt(
+                                      Offset(
+                                        details.localPosition.dx /
+                                            constraints.maxWidth,
+                                        details.localPosition.dy /
+                                            constraints.maxHeight,
+                                      ),
+                                    ),
+                              child: camera == null
+                                  ? const Icon(
+                                      Icons.qr_code_scanner,
+                                      color: Color(0xFFB9ADC8),
+                                      size: 106,
+                                    )
+                                  : Center(child: CameraPreview(camera)),
+                            ),
+                          ),
+                          const IgnorePointer(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 12),
+                                child: Divider(
+                                  color: Color(0xFFFFA375),
+                                  thickness: 3,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Halte den QR-Code des anderen Geräts mit dem Farbbalken in den Rahmen.',
+            textAlign: TextAlign.center,
+            style: TrackingType.body(16, color: TrackingColors.paper),
+          ),
+          const SizedBox(height: 20),
+          if (_model.expectedChunkCount case final expected?) ...[
+            LinearProgressIndicator(
+              value: _model.receivedChunkCount / expected,
+              color: TrackingColors.paper,
+              backgroundColor: TrackingColors.navigation,
+            ),
+            const SizedBox(height: 8),
+          ],
+          DecoratedBox(
+            decoration: const ShapeDecoration(
+              color: TrackingColors.lavender,
+              shape: StadiumBorder(),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text(
+                _model.expectedChunkCount != null
+                    ? '${_model.receivedChunkCount} von ${_model.expectedChunkCount} Paketen empfangen'
+                    : _model.paused
+                    ? 'Kamera pausiert'
+                    : camera == null
+                    ? 'Kamera wird geöffnet …'
+                    : 'Kameravorschau',
+                textAlign: TextAlign.center,
+                style: TrackingType.body(
+                  13,
+                  color: TrackingColors.violet,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: onShowCode,
+        child: Text(
+          'Code zeigen',
+          style: TrackingType.body(
+            15,
+            color: TrackingColors.violet,
+            weight: FontWeight.w600,
+          ),
+        ),
+      ),
+      TrackingButton(
+        label: 'Zurück zur Übersicht',
+        secondary: true,
+        onPressed: () => Navigator.pop(context),
+      ),
+    ],
+  );
 }
 
 /// An aiming aid only: the decoder searches the entire original camera frame.

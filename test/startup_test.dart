@@ -7,7 +7,6 @@ import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/viewmodels/startup_view_model.dart';
 import 'package:regelmaessig/views/main_view.dart';
-import 'package:regelmaessig/views/splash_view.dart';
 
 void main() {
   setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
@@ -19,24 +18,28 @@ void main() {
       DemoTrackingStorage(TrackingSnapshot()),
     );
     addTearDown(repository.dispose);
-    await tester.pumpWidget(MyApp(trackingRepository: repository));
-    expect(find.byType(SplashView), findsOneWidget);
+    const splash = ValueKey('startup-splash');
+    await tester.pumpWidget(
+      MyApp(trackingRepository: repository, animateOnboarding: false),
+    );
+    expect(find.byKey(splash), findsOneWidget);
     expect(find.text('Regelmässig'), findsOneWidget);
-    expect(find.text('Privat. Lokal. Bei dir .'), findsOneWidget);
     expect(find.byType(MainView), findsNothing);
 
-    await tester.pump(const Duration(milliseconds: 1499));
-    expect(find.byType(SplashView), findsOneWidget);
+    await tester.pump(
+      StartupViewModel.splashDuration - const Duration(milliseconds: 1),
+    );
+    expect(find.byKey(splash), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1));
-    expect(find.byType(SplashView), findsNothing);
-    expect(find.text('Dein Zyklus.\nDeine Daten.'), findsOneWidget);
+    expect(find.byKey(splash), findsNothing);
+    expect(find.text('Deine private Zyklus-App'), findsOneWidget);
     await tester.tap(find.text('Weiter'));
     await tester.pump();
-    expect(find.text('Lokal gespeichert.\nImmer verschlüsselt.'), findsOneWidget);
+    expect(find.text('Deine Daten bleiben bei dir'), findsOneWidget);
     await tester.tap(find.text('Weiter'));
     await tester.pump();
-    expect(find.text('Auch beim Transfer\nverschlüsselt.'), findsOneWidget);
-    await tester.tap(find.text('App einrichten'));
+    expect(find.text('Neues Handy? Dein Zyklus zieht mit.'), findsOneWidget);
+    await tester.tap(find.text('Regelmässig starten'));
     await tester.pumpAndSettle();
     expect(find.byType(MainView), findsOneWidget);
     expect(
@@ -47,16 +50,19 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpWidget(MyApp(trackingRepository: repository));
+    await tester.pumpWidget(
+      MyApp(trackingRepository: repository, animateOnboarding: false),
+    );
     await tester.pump();
-    expect(find.byType(SplashView), findsNothing);
+    expect(find.byKey(splash), findsNothing);
+    await tester.scrollUntilVisible(find.text('Heute erfassen'), 120);
     expect(find.text('Heute erfassen'), findsOneWidget);
   });
 
   testWidgets('Closing during startup cancels the pending transition', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(animateOnboarding: false));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(StartupViewModel.splashDuration);
     expect(tester.takeException(), isNull);

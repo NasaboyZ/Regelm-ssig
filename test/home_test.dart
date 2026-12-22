@@ -21,13 +21,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MyApp(trackingRepository: repository));
+    await tester.pumpWidget(
+      MyApp(trackingRepository: repository, animateOnboarding: false),
+    );
     await tester.pump(StartupViewModel.splashDuration);
     await tester.tap(find.text('Weiter'));
     await tester.pump();
     await tester.tap(find.text('Weiter'));
     await tester.pump();
-    await tester.tap(find.text('App einrichten'));
+    await tester.tap(find.text('Regelmässig starten'));
     await tester.pumpAndSettle();
     expect(find.text('Heute erfassen'), findsOneWidget);
     expect(find.text('Vorschau'), findsNothing);
@@ -36,15 +38,10 @@ void main() {
     expect(find.text('10 Tagen'), findsNothing);
     expect(find.text('Noch keine Zyklusdaten'), findsOneWidget);
     expect(find.text('Details ›'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    for (final calendar in tester.widgetList<CycleCalendar>(
-      find.byType(CycleCalendar, skipOffstage: false),
-    )) {
-      expect(calendar.periodDays, isEmpty);
-      expect(calendar.today.year, DateTime.now().year);
-    }
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(CycleCalendar), findsNothing);
 
-    await tester.tap(find.text('Kalender öffnen ›'));
+    await tester.tap(find.byTooltip('Kalender'));
     await tester.pumpAndSettle();
     expect(find.text('Noch keine Einträge'), findsOneWidget);
   });
@@ -75,13 +72,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(MyApp(trackingRepository: repository));
+    await tester.pumpWidget(
+      MyApp(trackingRepository: repository, animateOnboarding: false),
+    );
     await tester.pump(StartupViewModel.splashDuration);
     await tester.tap(find.text('Weiter'));
     await tester.pump();
     await tester.tap(find.text('Weiter'));
     await tester.pump();
-    await tester.tap(find.text('App einrichten'));
+    await tester.tap(find.text('Regelmässig starten'));
     await tester.pumpAndSettle();
   });
 }

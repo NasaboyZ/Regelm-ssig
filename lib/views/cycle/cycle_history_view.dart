@@ -1,14 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/calendar_date.dart';
+import '../../theme/tracking_design.dart';
 import '../../viewmodels/cycle_history_view_model.dart';
-import '../../widgets/cycle/cycle_calendar.dart'
-    show monthNames, CalendarLegend;
+import '../../widgets/cycle/cycle_calendar.dart' show monthNames;
+import '../../widgets/cycle/cycle_dates.dart';
+import '../../widgets/cycle/cycle_summary_card.dart' show cycleDateLabel;
 
-const _orange = Color(0xFFD65D27);
-const _purple = Color(0xFF9076CF);
-const _muted = Color(0xFF626775);
-const _line = Color(0xFFE8E7EB);
 const _shortMonths = [
   'Jan',
   'Feb',
@@ -30,6 +28,7 @@ class CycleHistoryView extends StatelessWidget {
     required this.viewModel,
     this.onRecordDay,
   });
+
   final CycleHistoryViewModel viewModel;
   final ValueChanged<DateTime>? onRecordDay;
 
@@ -44,436 +43,565 @@ class CycleHistoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: viewModel,
-    builder: (context, _) => viewModel.isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : viewModel.error != null
-        ? Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(viewModel.error!),
-                TextButton(
-                  onPressed: viewModel.load,
-                  child: const Text('Erneut versuchen'),
-                ),
-              ],
-            ),
-          )
-        : LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Zyklusverlauf',
-                          style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const Text(
-                          'Deine Einträge und kommenden Vorschauen',
-                          style: TextStyle(fontSize: 13, color: _muted),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            OutlinedButton(
-                              onPressed: viewModel.showToday,
-                              style: _buttonStyle,
-                              child: const Text(
-                                'Heute',
-                                style: TextStyle(fontSize: 12, height: 1.2),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _chooseMonth(context),
-                                style: _buttonStyle,
-                                icon: const Icon(
-                                  Icons.calendar_month_outlined,
-                                  size: 16,
-                                ),
-                                label: const Text(
-                                  'Monat wählen',
-                                  style: TextStyle(fontSize: 12, height: 1.2),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 28,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip: 'Vorheriger Monat',
-                          onPressed: viewModel.previousMonth,
-                          icon: const Icon(Icons.chevron_left, size: 20),
-                        ),
-                      ),
-                      Expanded(child: _MonthStrip(viewModel: viewModel)),
-                      SizedBox(
-                        width: 28,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip: 'Nächster Monat',
-                          onPressed: viewModel.nextMonth,
-                          icon: const Icon(Icons.chevron_right, size: 20),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: _line),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${monthNames[viewModel.month.month - 1]} ${viewModel.month.year}',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.5,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            for (final day in [
-                              'Mo',
-                              'Di',
-                              'Mi',
-                              'Do',
-                              'Fr',
-                              'Sa',
-                              'So',
-                            ])
-                              Expanded(
-                                child: Center(
-                                  child: Text(
-                                    day,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: _muted,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        _CalendarGrid(
-                          viewModel: viewModel,
-                          onRecordDay: onRecordDay,
-                        ),
-                        const SizedBox(height: 24),
-                        const CalendarLegend(),
-                        const SizedBox(height: 12),
-                        Text(
-                          viewModel.summary.predictionExplanation,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: _muted,
-                          ),
-                        ),
-                        if (!viewModel.hasEntries) ...[
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Noch keine Einträge',
-                            style: TextStyle(fontSize: 13, color: _muted),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-  );
-
-  static final _buttonStyle = OutlinedButton.styleFrom(
-    foregroundColor: Colors.black,
-    textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-    side: const BorderSide(color: Color(0xFF252831)),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    minimumSize: const Size(72, 34),
-    visualDensity: VisualDensity.compact,
-  );
-}
-
-/// Scroll position is presentation state; month selection belongs to the VM.
-class _MonthStrip extends StatefulWidget {
-  const _MonthStrip({required this.viewModel});
-  final CycleHistoryViewModel viewModel;
-
-  @override
-  State<_MonthStrip> createState() => _MonthStripState();
-}
-
-class _MonthStripState extends State<_MonthStrip> {
-  static const _extent = 64.0;
-  static const _origin = 120000;
-  late final DateTime _anchor = widget.viewModel.month;
-  late final ScrollController _controller = ScrollController(
-    initialScrollOffset: (_origin - 1) * _extent,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    widget.viewModel.addListener(_revealSelection);
-  }
-
-  @override
-  void didUpdateWidget(covariant _MonthStrip oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.viewModel != widget.viewModel) {
-      oldWidget.viewModel.removeListener(_revealSelection);
-      widget.viewModel.addListener(_revealSelection);
-      _revealSelection();
-    }
-  }
-
-  void _revealSelection() {
-    if (!_controller.hasClients) return;
-    final month = widget.viewModel.month;
-    final index =
-        _origin +
-        (month.year - _anchor.year) * 12 +
-        month.month -
-        _anchor.month;
-    _controller.animateTo(
-      ((index - 1) * _extent).clamp(0.0, _controller.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
-  }
-
-  @override
-  void dispose() {
-    widget.viewModel.removeListener(_revealSelection);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 52,
-    child: ListView.builder(
-      key: const ValueKey('month-strip'),
-      controller: _controller,
-      scrollDirection: Axis.horizontal,
-      itemExtent: _extent,
-      itemCount: _origin * 2,
-      itemBuilder: (context, index) {
-        final month = DateTime(_anchor.year, _anchor.month + index - _origin);
-        final selected = month == widget.viewModel.month;
+    builder: (context, _) {
+      if (viewModel.isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (viewModel.error case final error?) {
         return Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Semantics(
-              label: '${monthNames[month.month - 1]} ${month.year}',
-              selected: selected,
-              button: true,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => widget.viewModel.selectMonth(month),
-                child: Container(
-                  width: 56,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? const Color(0xFFFBE8DE)
-                        : const Color(0xFFF7F7F8),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: selected ? const Color(0xFFFBE0D3) : _line,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(error),
+              TextButton(
+                onPressed: viewModel.load,
+                child: const Text('Erneut versuchen'),
+              ),
+            ],
+          ),
+        );
+      }
+      return _content(context);
+    },
+  );
+
+  Widget _content(BuildContext context) {
+    final month = viewModel.month;
+    final today = viewModel.today;
+    final selected = viewModel.selectedDay;
+    final recorded = _monthRanges(viewModel.periodDays, month);
+    final forecastDays = viewModel.forecastCalendarDays;
+    final expected = _monthRanges(forecastDays, month);
+    return TrackingPage(
+      padding: const EdgeInsets.fromLTRB(5, 12, 5, 20),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 19),
+          child: Row(
+            children: [
+              Expanded(child: Text('Kalender', style: TrackingType.title(34))),
+              const SizedBox(width: 6),
+              Flexible(
+                child: TextButton(
+                  onPressed: viewModel.showToday,
+                  style: TextButton.styleFrom(
+                    foregroundColor: TrackingColors.muted,
+                    padding: const EdgeInsets.only(left: 8),
+                    minimumSize: const Size(0, 48),
+                    textStyle: TrackingType.body(
+                      15,
+                      color: TrackingColors.muted,
                     ),
                   ),
                   child: Text(
-                    _shortMonths[month.month - 1],
+                    month.year == today.year && month.month == today.month
+                        ? 'Heute, ${shortCycleDate(today)}'
+                        : 'Heute',
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Vorheriger Monat',
+              onPressed: viewModel.previousMonth,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Tooltip(
+                message: 'Monat wählen',
+                child: TextButton(
+                  onPressed: () => _chooseMonth(context),
+                  child: Text(
+                    '${monthNames[month.month - 1]} ${month.year}',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      color: selected ? _orange : Colors.black,
-                    ),
+                    style: TrackingType.title(24),
                   ),
                 ),
               ),
             ),
+            IconButton(
+              tooltip: 'Nächster Monat',
+              onPressed: viewModel.nextMonth,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        SizedBox(
+          height: 36,
+          child: Row(
+            children: [
+              for (final day in weekdays)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      day,
+                      style: TrackingType.body(14, color: TrackingColors.muted),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        );
-      },
-    ),
-  );
+        ),
+        const Divider(height: 1, color: TrackingColors.line),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onHorizontalDragEnd: (details) {
+            if (details.primaryVelocity case final speed?
+                when speed.abs() > 100) {
+              if (speed > 0) {
+                viewModel.previousMonth();
+              } else {
+                viewModel.nextMonth();
+              }
+            }
+          },
+          child: _MonthGrid(viewModel: viewModel, forecastDays: forecastDays),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 19),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 14),
+              const Divider(height: 1, color: TrackingColors.line),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Perioden', style: TrackingType.title(21)),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _showLegend(context),
+                    style: TextButton.styleFrom(
+                      foregroundColor: TrackingColors.violet,
+                      textStyle: TrackingType.body(15, weight: FontWeight.w600),
+                    ),
+                    icon: const Icon(Icons.info_outline, size: 20),
+                    label: const Text('Legende'),
+                  ),
+                ],
+              ),
+              for (final range in recorded)
+                _PeriodRow(range: range, forecast: false),
+              for (final range in expected)
+                _PeriodRow(range: range, forecast: true),
+              if (recorded.isEmpty && expected.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    viewModel.hasEntries
+                        ? 'Keine Perioden in diesem Monat'
+                        : 'Noch keine Einträge',
+                    style: TrackingType.body(14, color: TrackingColors.muted),
+                  ),
+                ),
+              if (selected != null &&
+                  selected.year == month.year &&
+                  selected.month == month.month &&
+                  onRecordDay != null) ...[
+                const SizedBox(height: 12),
+                TrackingButton(
+                  label: '${shortCycleDate(selected)} erfassen',
+                  icon: Icons.add,
+                  onPressed: () => onRecordDay!(selected),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Iterable<(DateTime, DateTime)> _monthRanges(
+    Set<DateTime> dates,
+    DateTime month,
+  ) sync* {
+    final sorted = dates.toList()..sort();
+    if (sorted.isEmpty) return;
+    final nextMonth = DateTime(month.year, month.month + 1);
+    var start = sorted.first;
+    var end = start;
+    for (final date in sorted.skip(1)) {
+      if (date == addCalendarDays(end, 1)) {
+        end = date;
+        continue;
+      }
+      if (!end.isBefore(month) && start.isBefore(nextMonth)) yield (start, end);
+      start = end = date;
+    }
+    if (!end.isBefore(month) && start.isBefore(nextMonth)) yield (start, end);
+  }
 }
 
-class _CalendarGrid extends StatelessWidget {
-  const _CalendarGrid({required this.viewModel, this.onRecordDay});
-  final CycleHistoryViewModel viewModel;
-  final ValueChanged<DateTime>? onRecordDay;
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({required this.viewModel, required this.forecastDays});
 
-  void _select(DateTime date) {
-    viewModel.selectDay(date);
-    onRecordDay?.call(date);
-  }
+  final CycleHistoryViewModel viewModel;
+  final Set<DateTime> forecastDays;
 
   @override
   Widget build(BuildContext context) {
     final month = viewModel.month;
     final offset = month.weekday - 1;
     final count = DateTime(month.year, month.month + 1, 0).day;
-    final rows = ((offset + count) / 7).ceil();
+    final rows = (offset + count + 6) ~/ 7;
+    final rowGap = rows > 5 ? 9.0 : 17.0;
     return Column(
       children: [
-        for (var row = 0; row < rows; row++)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(7, (column) {
-              final day = row * 7 + column - offset + 1;
-              if (day < 1 || day > count) {
-                return const Expanded(child: SizedBox(height: 76));
-              }
-              final date = DateTime(month.year, month.month, day);
-              final period = viewModel.periodDays.contains(date);
-              final predicted =
-                  !period && viewModel.predictedDays.contains(date);
-              final spotting = viewModel.spottingDays.contains(date);
-              final today = sameDay(date, viewModel.today);
-              final entry = viewModel.entryDays.contains(date);
-              final selected = viewModel.selectedDay == date;
-              final previous = viewModel.periodDays.contains(
-                DateTime(month.year, month.month, day - 1),
-              );
-              final next = viewModel.periodDays.contains(
-                DateTime(month.year, month.month, day + 1),
-              );
-              return Expanded(
-                child: Semantics(
-                  selected: selected,
-                  button: true,
-                  onTap: () => _select(date),
-                  label:
-                      '$day. ${monthNames[month.month - 1]} ${month.year}${today ? ', Heute' : ''}${period ? ', Eingetragen' : ''}${predicted ? ', Vorschau' : ''}${spotting ? ', Schmierblutung' : ''}${entry ? ', Eintrag vorhanden' : ''}',
-                  child: ExcludeSemantics(
-                    child: InkWell(
-                      key: ValueKey(
-                        'day-${date.year}-${date.month}-${date.day}',
-                      ),
-                      onTap: () => _select(date),
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        height: 76,
-                        child: Column(
-                          children: [
-                            Container(
-                              height: 42,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: period
-                                    ? _orange
-                                    : selected
-                                    ? const Color(0xFFFBE8DE)
-                                    : null,
-                                borderRadius: BorderRadius.horizontal(
-                                  left: Radius.circular(
-                                    !previous || column == 0 || day == 1
-                                        ? 24
-                                        : 0,
-                                  ),
-                                  right: Radius.circular(
-                                    !next || column == 6 || day == count
-                                        ? 24
-                                        : 0,
-                                  ),
-                                ),
-                              ),
-                              child: Container(
-                                width: 42,
-                                height: 42,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: today || predicted || selected
-                                      ? Border.all(
-                                          color: today
-                                              ? Colors.black
-                                              : selected
-                                              ? _orange
-                                              : _purple,
-                                          width: 1.7,
-                                        )
-                                      : null,
-                                ),
-                                child: Text(
-                                  '$day${spotting ? '·' : ''}${predicted ? '◇' : ''}',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: period ? Colors.white : Colors.black,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (entry)
-                              Container(
-                                margin: const EdgeInsets.only(top: 3),
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFF94BDBD),
-                                ),
-                              ),
-                            if (today)
-                              const FittedBox(
-                                child: Text(
-                                  'Heute',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    height: 1.2,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ),
-                          ],
+        for (var row = 0; row < rows; row++) ...[
+          if (row != 0) SizedBox(height: rowGap),
+          SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                for (var column = 0; column < 7; column++)
+                  Expanded(
+                    child: _cell(
+                      addCalendarDays(month, row * 7 + column - offset),
+                      column,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _cell(DateTime date, int column) {
+    final month = viewModel.month.month;
+    if (date.month != month) return const SizedBox.shrink();
+    final period = viewModel.periodDays.contains(date);
+    final prediction = !period && forecastDays.contains(date);
+    final marked = period || prediction;
+    final today = date == viewModel.today;
+    final chosen = viewModel.selectedDay == date;
+    final tracked = viewModel.entryDays.contains(date);
+    final spotting = viewModel.spottingDays.contains(date);
+    final dates = period ? viewModel.periodDays : forecastDays;
+    bool connected(int direction) {
+      final neighbor = addCalendarDays(date, direction);
+      return dates.contains(neighbor) &&
+          (period || !viewModel.periodDays.contains(neighbor));
+    }
+
+    final previous = connected(-1);
+    final next = connected(1);
+    final roundedLeft = !previous;
+    final roundedRight = !next;
+    final continuesLeft = previous && column != 0 && date.day > 1;
+    final following = addCalendarDays(date, 1);
+    final continuesRight = next && column != 6 && following.month == month;
+    return Semantics(
+      label: [
+        cycleDateLabel(date),
+        if (today) 'Heute',
+        if (period) 'Eingetragen',
+        if (prediction) 'Vorschau',
+        if (spotting) 'Schmierblutung',
+        if (tracked) 'Eintrag vorhanden',
+      ].join(', '),
+      button: true,
+      selected: chosen,
+      onTap: () => viewModel.selectDay(date),
+      child: ExcludeSemantics(
+        child: InkWell(
+          key: ValueKey('day-${date.year}-${date.month}-${date.day}'),
+          onTap: () => viewModel.selectDay(date),
+          borderRadius: BorderRadius.circular(28),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (marked)
+                CustomPaint(
+                  painter: _PeriodBand(
+                    forecast: prediction,
+                    roundLeft: roundedLeft,
+                    roundRight: roundedRight,
+                    strokeLeft: !continuesLeft,
+                    strokeRight: !continuesRight,
+                  ),
+                ),
+              if (today || chosen)
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: period
+                              ? TrackingColors.paper
+                              : today
+                              ? TrackingColors.ink
+                              : TrackingColors.violet,
+                          width: today ? 2.5 : 1.5,
                         ),
                       ),
                     ),
                   ),
                 ),
-              );
-            }),
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${date.day}',
+                    style: TrackingType.body(
+                      19,
+                      weight: today || chosen || marked
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                      color: period ? TrackingColors.paper : TrackingColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+              if (tracked || spotting)
+                Align(
+                  alignment: const Alignment(0, .82),
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: TrackingColors.violet,
+                      shape: BoxShape.circle,
+                      border: period
+                          ? Border.all(color: TrackingColors.paper)
+                          : null,
+                    ),
+                  ),
+                ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
+}
+
+class _PeriodRow extends StatelessWidget {
+  const _PeriodRow({required this.range, required this.forecast});
+
+  final (DateTime, DateTime) range;
+  final bool forecast;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        const SizedBox(width: 3),
+        _PeriodSwatch(forecast: forecast),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            forecast ? 'Erwartet' : 'Erfasst',
+            style: TrackingType.body(15, color: TrackingColors.muted),
+          ),
+        ),
+        Expanded(
+          flex: 2,
+          child: Text(
+            cycleRange(
+              range.$1,
+              range.$2,
+              short: range.$1.month != range.$2.month,
+            ),
+            textAlign: TextAlign.end,
+            style: TrackingType.body(16, weight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PeriodSwatch extends StatelessWidget {
+  const _PeriodSwatch({required this.forecast});
+
+  final bool forecast;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 42,
+    height: 21,
+    child: CustomPaint(painter: _PeriodBand(forecast: forecast)),
+  );
+}
+
+class _PeriodBand extends CustomPainter {
+  const _PeriodBand({
+    required this.forecast,
+    this.roundLeft = true,
+    this.roundRight = true,
+    this.strokeLeft = true,
+    this.strokeRight = true,
+  });
+
+  final bool forecast;
+  final bool roundLeft;
+  final bool roundRight;
+  final bool strokeLeft;
+  final bool strokeRight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final radius = Radius.circular(size.shortestSide / 2);
+    RRect shape(Rect rect) => RRect.fromRectAndCorners(
+      rect,
+      topLeft: roundLeft ? radius : Radius.zero,
+      bottomLeft: roundLeft ? radius : Radius.zero,
+      topRight: roundRight ? radius : Radius.zero,
+      bottomRight: roundRight ? radius : Radius.zero,
+    );
+    canvas.drawRRect(
+      shape(bounds),
+      Paint()..color = forecast ? TrackingColors.forecast : TrackingColors.clay,
+    );
+    if (!forecast) return;
+    final rect = Rect.fromLTRB(
+      strokeLeft ? 1 : -2,
+      1,
+      strokeRight ? size.width - 1 : size.width + 2,
+      size.height - 1,
+    );
+    final outline = Path()..addRRect(shape(rect));
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = TrackingColors.violet;
+    canvas.save();
+    canvas.clipRect(bounds);
+    for (final metric in outline.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += 9) {
+        canvas.drawPath(metric.extractPath(start, start + 5), paint);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PeriodBand oldDelegate) =>
+      oldDelegate.forecast != forecast ||
+      oldDelegate.roundLeft != roundLeft ||
+      oldDelegate.roundRight != roundRight ||
+      oldDelegate.strokeLeft != strokeLeft ||
+      oldDelegate.strokeRight != strokeRight;
+}
+
+void _showLegend(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: TrackingColors.paper,
+    barrierColor: TrackingColors.navigation.withValues(alpha: .48),
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (context) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Kalenderlegende', style: TrackingType.title(26)),
+                ),
+                IconButton(
+                  tooltip: 'Legende schliessen',
+                  onPressed: () => Navigator.pop(context),
+                  style: IconButton.styleFrom(
+                    backgroundColor: TrackingColors.lavender,
+                  ),
+                  icon: const Icon(Icons.close, color: TrackingColors.ink),
+                ),
+              ],
+            ),
+            const _LegendRow(
+              symbol: _PeriodSwatch(forecast: false),
+              title: 'Periode',
+              body: 'An diesen Tagen hast du deine Periode eingetragen.',
+            ),
+            const _LegendRow(
+              symbol: _PeriodSwatch(forecast: true),
+              title: 'Erwartete Periode',
+              body:
+                  'Die gestrichelte Linie zeigt eine Vorhersage. Die Tage können abweichen.',
+            ),
+            const _LegendRow(
+              symbol: Icon(
+                Icons.circle,
+                size: 10,
+                color: TrackingColors.violet,
+              ),
+              title: 'Eintrag',
+              body:
+                  'Du hast zum Beispiel deine Stimmung oder Schmerzen erfasst.',
+            ),
+            const _LegendRow(
+              symbol: Icon(
+                Icons.circle_outlined,
+                size: 34,
+                color: TrackingColors.ink,
+              ),
+              title: 'Heute',
+              body: 'Der Ring markiert den heutigen Tag.',
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _LegendRow extends StatelessWidget {
+  const _LegendRow({
+    required this.symbol,
+    required this.title,
+    required this.body,
+  });
+
+  final Widget symbol;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 20),
+    child: Row(
+      children: [
+        SizedBox(width: 48, child: Center(child: symbol)),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TrackingType.body(17, weight: FontWeight.w600),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                body,
+                style: TrackingType.body(14, color: TrackingColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _MonthPicker extends StatefulWidget {

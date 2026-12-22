@@ -7,7 +7,6 @@ import '../../viewmodels/transfer_result_view_model.dart';
 import '../../viewmodels/transfer_send_view_model.dart';
 import '../../viewmodels/transfer_receive_view_model.dart';
 import '../../repositories/tracking_repository.dart';
-import '../../services/mlqr_transfer_service.dart';
 import 'transfer_receive_view.dart';
 import '../../widgets/transfer/transfer_illustration.dart';
 import 'transfer_send_view.dart';
@@ -35,18 +34,11 @@ class TransferView extends StatelessWidget {
       );
       return;
     }
-    await repository.load();
-    final sequence = await MlqrTransferService()
-        .encodeUnencryptedSnapshotForDevelopment(
-          repository.snapshot,
-          transferId: 'transfer-${DateTime.now().microsecondsSinceEpoch}',
-        );
+    final viewModel = await TransferSendViewModel.fromRepository(repository);
     if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TransferSendView(
-          viewModel: TransferSendViewModel.sequence(sequence),
-        ),
+        builder: (_) => TransferSendView(viewModel: viewModel),
       ),
     );
   }

@@ -22,9 +22,14 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.trackingRepository});
+  const MyApp({
+    super.key,
+    this.trackingRepository,
+    this.animateOnboarding = true,
+  });
 
   final TrackingRepository? trackingRepository;
+  final bool animateOnboarding;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +57,10 @@ class MyApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: AppColors.backgroundColor,
       ),
-      home: StartupView(trackingRepository: trackingRepository),
+      home: StartupView(
+        trackingRepository: trackingRepository,
+        animateOnboarding: animateOnboarding,
+      ),
     );
   }
 

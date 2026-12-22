@@ -49,6 +49,7 @@ class RecordViewModel extends ChangeNotifier {
   final Map<DateTime, DayEntry> _days = {};
   final Map<String, String> _categories = {};
   final Map<String, String> _measurementInputs = {};
+  TrackingSnapshot? _sessionStart;
   bool _disposed = false;
   bool _dirty = false;
   bool get isDirty => _dirty;
@@ -56,6 +57,8 @@ class RecordViewModel extends ChangeNotifier {
   bool get canEdit => _state is RecordReady;
   String? saveError;
   String? reminderWarning;
+  DateTime? _savedEntryDate;
+  DateTime? get savedEntryDate => _savedEntryDate;
   DayEntry get entry => _days[selectedDay] ?? DayEntry(date: selectedDay);
   Map<String, String> get customCategories => Map.unmodifiable(_categories);
   Set<DateTime> get entryDays => {
@@ -84,15 +87,17 @@ class RecordViewModel extends ChangeNotifier {
     try {
       await repository.load();
       if (_disposed) return;
+      final snapshot = repository.snapshot;
+      _sessionStart ??= snapshot;
       _days
         ..clear()
-        ..addAll(repository.snapshot.days);
+        ..addAll(snapshot.days);
       _periods
         ..clear()
-        ..addAll(repository.snapshot.periods);
+        ..addAll(snapshot.periods);
       _categories
         ..clear()
-        ..addAll(repository.snapshot.categories);
+        ..addAll(snapshot.categories);
       _state = const RecordReady();
     } catch (_) {
       _state = const RecordError(
@@ -315,11 +320,76 @@ class RecordViewModel extends ChangeNotifier {
       _notify();
       return false;
     }
+    _savedEntryDate = _recordedDate(snapshot);
     reminderWarning = await reminders.synchronize(snapshot);
     _dirty = false;
     _state = const RecordReady();
     _notify();
     return true;
+  }
+
+  DateTime? _recordedDate(TrackingSnapshot saved) {
+    final original = _sessionStart;
+    if (original == null) return null;
+
+    final changedDates = <DateTime>{
+      for (final day in saved.days.values)
+        if (!_sameDayEntry(original.days[day.date], day)) day.date,
+    };
+    final originalPeriods = {
+      for (final period in original.periods) period.id: period,
+    };
+    for (final period in saved.periods) {
+      if (mapEquals(originalPeriods[period.id]?.toJson(), period.toJson())) {
+        continue;
+      }
+      changedDates.add(
+        period.contains(selectedDay) ? selectedDay : period.start,
+      );
+    }
+    if (changedDates.contains(selectedDay)) return selectedDay;
+    DateTime? mostRecent;
+    for (final date in changedDates) {
+      if (mostRecent == null || date.isAfter(mostRecent)) mostRecent = date;
+    }
+    return mostRecent;
+  }
+
+  bool _sameDayEntry(DayEntry? original, DayEntry saved) {
+    if (original == null ||
+        original.note.trim() != saved.note.trim() ||
+        original.temperature != saved.temperature ||
+        original.weight != saved.weight ||
+        original.appointments.length != saved.appointments.length) {
+      return false;
+    }
+    final selectionGroups = {
+      ...original.selections.keys,
+      ...saved.selections.keys,
+    };
+    final customGroups = {
+      ...original.customValues.keys,
+      ...saved.customValues.keys,
+    };
+    final originalAppointments = {
+      for (final item in original.appointments) item.id: item,
+    };
+    return selectionGroups.every(
+          (group) => setEquals(
+            original.selections[group] ?? const {},
+            saved.selections[group] ?? const {},
+          ),
+        ) &&
+        customGroups.every(
+          (group) => listEquals(
+            original.customValues[group] ?? const [],
+            saved.customValues[group] ?? const [],
+          ),
+        ) &&
+        saved.appointments.every(
+          (item) =>
+              mapEquals(originalAppointments[item.id]?.toJson(), item.toJson()),
+        );
   }
 
   @override

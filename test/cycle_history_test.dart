@@ -49,20 +49,20 @@ void main() {
     await tester.pump();
     expect(find.text('Oktober 2026'), findsOneWidget);
     expect(find.bySemanticsLabel('6. Oktober 2026, Vorschau'), findsOneWidget);
-    await tester.tap(find.text('Monat wählen'));
+    await tester.tap(find.byTooltip('Monat wählen'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Nächstes Jahr'));
     await tester.pump();
     await tester.tap(find.widgetWithText(TextButton, 'Feb'));
     await tester.pumpAndSettle();
     expect(find.text('Februar 2027'), findsOneWidget);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Heute'));
+    await tester.tap(find.widgetWithText(TextButton, 'Heute'));
     await tester.pump();
     expect(find.text('September 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Buttons align left/right and a day can be selected', (
+  testWidgets('Heute is beside the title and resets the selected day', (
     tester,
   ) async {
     final model = CycleHistoryViewModel(clock: () => DateTime(2026, 9, 18));
@@ -72,11 +72,10 @@ void main() {
         home: Scaffold(body: CycleHistoryView(viewModel: model)),
       ),
     );
-    final today = find.widgetWithText(OutlinedButton, 'Heute');
-    final picker = find.widgetWithText(OutlinedButton, 'Monat wählen');
-    expect(tester.getTopLeft(today).dx, closeTo(18, 1));
-    expect(tester.getTopRight(picker).dx, closeTo(782, 1));
-    expect(tester.getCenter(today).dy, tester.getCenter(picker).dy);
+    final today = find.text('Heute, 18. Sep.');
+    final title = find.text('Kalender');
+    expect(tester.getCenter(today).dx, greaterThan(tester.getCenter(title).dx));
+    expect(tester.getCenter(today).dy, tester.getCenter(title).dy);
     await tester.tap(find.byKey(const ValueKey('day-2026-9-9')));
     await tester.pumpAndSettle();
     expect(model.selectedDay, DateTime(2026, 9, 9));
@@ -96,9 +95,7 @@ void main() {
     );
   });
 
-  testWidgets('Month strip swipes both ways and scrolled months are selectable', (
-    tester,
-  ) async {
+  testWidgets('Calendar swipes both ways and opens its legend', (tester) async {
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -110,53 +107,30 @@ void main() {
         home: Scaffold(body: CycleHistoryView(viewModel: model)),
       ),
     );
-    final strip = find.byKey(const ValueKey('month-strip'));
-    final scrollable = find.descendant(
-      of: strip,
-      matching: find.byType(Scrollable),
+
+    await tester.fling(
+      find.byKey(const ValueKey('day-2026-9-17')),
+      const Offset(-140, 0),
+      700,
     );
-    double offset() =>
-        tester.state<ScrollableState>(scrollable).position.pixels;
-    final initial = offset();
-    await tester.drag(strip, const Offset(-180, 0));
     await tester.pumpAndSettle();
-    expect(offset(), greaterThan(initial));
-    final afterLeft = offset();
-    await tester.drag(strip, const Offset(180, 0));
+    expect(model.month, DateTime(2026, 10));
+    await tester.fling(
+      find.byKey(const ValueKey('day-2026-10-15')),
+      const Offset(140, 0),
+      700,
+    );
     await tester.pumpAndSettle();
-    expect(offset(), lessThan(afterLeft));
-    // Return to a deterministic position, then select a month revealed by scrolling.
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Heute'));
+    expect(model.month, DateTime(2026, 9));
+
+    await tester.ensureVisible(find.text('Legende'));
+    await tester.tap(find.text('Legende'));
     await tester.pumpAndSettle();
-    await tester.drag(strip, const Offset(-128, 0));
+    expect(find.text('Kalenderlegende'), findsOneWidget);
+    expect(find.text('Erwartete Periode'), findsOneWidget);
+    await tester.tap(find.byTooltip('Legende schliessen'));
     await tester.pumpAndSettle();
-    final visibleMonth = find
-        .descendant(of: strip, matching: find.byType(InkWell))
-        .hitTestable()
-        .first;
-    final label = tester
-        .widget<Text>(
-          find.descendant(of: visibleMonth, matching: find.byType(Text)),
-        )
-        .data;
-    await tester.tap(visibleMonth);
-    await tester.pumpAndSettle();
-    const names = [
-      'Jan',
-      'Feb',
-      'Mär',
-      'Apr',
-      'Mai',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Dez',
-    ];
-    expect(names[model.month.month - 1], label);
-    expect(model.month, isNot(DateTime(2026, 9)));
+    expect(find.text('Kalenderlegende'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
