@@ -5,12 +5,69 @@ import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/viewmodels/record_view_model.dart';
 import 'package:regelmaessig/views/record/record_view.dart';
+import 'package:regelmaessig/views/startup_artboard.dart';
 import 'package:rive/rive.dart' as rive;
 
 import '../test/record_test.dart' show MemoryStorage, FakeReminders;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Rive plays the original introduction and handles its buttons', (
+    tester,
+  ) async {
+    var completed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StartupArtboard(
+          onComplete: () => completed = true,
+          fallback: const Text('Rive unavailable'),
+        ),
+      ),
+    );
+    final canvas = find.byType(rive.RiveWidget);
+    final next = find.byKey(const ValueKey('startup-next'));
+    final back = find.byKey(const ValueKey('startup-back'));
+    for (var i = 0; i < 40 && canvas.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final controller = tester.widget<rive.RiveWidget>(canvas).controller;
+    expect(controller.artboard.name, 'Onboarding');
+    expect(controller.artboard.animationCount(), greaterThanOrEqualTo(4));
+    for (final name in [
+      '01 · Start',
+      '01 · Deine private Zyklus-App',
+      '02 · Lokal und verschlüsselt',
+      '03 · Handywechsel',
+    ]) {
+      final artboard = controller.file.artboard(name);
+      expect(artboard, isNotNull);
+      artboard?.dispose();
+    }
+    expect(next, findsNothing);
+    for (var i = 0; i < 50 && next.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.bySemanticsLabel('Weiter'), findsOneWidget);
+    expect(back, findsNothing);
+
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+
+    await tap(next);
+    expect(back, findsOneWidget);
+    await tap(back);
+    expect(back, findsNothing);
+    await tap(next);
+    await tap(next);
+    expect(find.bySemanticsLabel('Regelmässig starten'), findsOneWidget);
+    await tap(next);
+    expect(completed, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('original Rive artboards save into the dated record', (
     tester,
@@ -26,8 +83,23 @@ void main() {
     addTearDown(repository.dispose);
     addTearDown(viewModel.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: RecordView(viewModel: viewModel, animate: true)),
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      RecordView(viewModel: viewModel, animate: true),
+                ),
+              ),
+              child: const Text('Heute erfassen'),
+            ),
+          ),
+        ),
+      ),
     );
+    await tester.tap(find.text('Heute erfassen'));
     final canvas = find.byType(rive.RiveWidget);
     for (var i = 0; i < 40 && canvas.evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -112,6 +184,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.bySemanticsLabel('Notizen, gespeichert'), findsOneWidget);
     expect(storage.value!.days[localDay(date)]!.note, 'Eine Tagesnotiz');
+    final overviewBack = find.byKey(const ValueKey('record-overview-back'));
+    expect(overviewBack, findsOneWidget);
+    await tester.tap(overviewBack);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Heute erfassen'), findsOneWidget);
+    expect(find.byType(RecordView), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -3,6 +3,7 @@ import 'package:rive/rive.dart' as rive;
 
 import '../../models/day_entry.dart';
 import '../../models/tracking_catalog.dart';
+import '../../services/rive_app_artboards.dart';
 import '../../viewmodels/record_view_model.dart';
 import 'record_appointment_form.dart';
 import 'record_category_view.dart';
@@ -13,10 +14,16 @@ import 'record_style.dart';
 const _weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 class RecordView extends StatefulWidget {
-  const RecordView({super.key, required this.viewModel, this.animate = false});
+  const RecordView({
+    super.key,
+    required this.viewModel,
+    this.animate = false,
+    this.onFinished,
+  });
 
   final RecordViewModel viewModel;
   final bool animate;
+  final ValueChanged<DateTime?>? onFinished;
 
   @override
   State<RecordView> createState() => _RecordViewState();
@@ -41,11 +48,7 @@ class _RecordViewState extends State<RecordView> {
 
   Future<void> _loadRive() async {
     try {
-      if (!await rive.RiveNative.init()) return;
-      final file = await rive.File.asset(
-        'assets/rive/daily_record.riv',
-        riveFactory: rive.Factory.rive,
-      );
+      final file = await loadRiveAppArtboards('assets/rive/daily_record.riv');
       if (!mounted) {
         file?.dispose();
         return;
@@ -67,15 +70,19 @@ class _RecordViewState extends State<RecordView> {
     _appointmentForm = GlobalKey<RecordAppointmentFormState>();
   }
 
-  Future<void> _save() async {
+  bool _commitPendingAppointment() {
     final appointmentForm = _appointmentForm.currentState;
-    if (appointmentForm != null &&
-        appointmentForm.hasPendingChanges &&
-        !appointmentForm.submit()) {
-      return;
-    }
+    return appointmentForm == null ||
+        !appointmentForm.hasPendingChanges ||
+        appointmentForm.submit();
+  }
+
+  Future<bool> _save() async {
+    if (!_commitPendingAppointment()) return false;
     FocusScope.of(context).unfocus();
-    if (await vm.save() && mounted) {
+    final saved = await vm.save();
+    if (!mounted) return false;
+    if (saved) {
       setState(() {
         _selectedCategory = null;
         _editingForm = false;
@@ -86,11 +93,9 @@ class _RecordViewState extends State<RecordView> {
           context,
         ).showSnackBar(SnackBar(content: Text(message)));
       }
-    } else if (mounted &&
-        ['temperature', 'weight'].any(
-          (field) =>
-              vm.measurementError(field, vm.measurementInput(field)) != null,
-        )) {
+    } else if (['temperature', 'weight'].any(
+      (field) => vm.measurementError(field, vm.measurementInput(field)) != null,
+    )) {
       setState(() {
         _editingForm = true;
         _selectedCategory = trackingCategories.firstWhere(
@@ -98,6 +103,7 @@ class _RecordViewState extends State<RecordView> {
         );
       });
     }
+    return saved;
   }
 
   Future<bool> _confirmDiscardAppointment() async {
@@ -124,50 +130,22 @@ class _RecordViewState extends State<RecordView> {
   Future<void> _back() async {
     if (vm.isSaving || _leaving) return;
     if (_selectedCategory != null) {
-      if (await _confirmDiscardAppointment() && mounted) {
-        FocusScope.of(context).unfocus();
-        setState(() {
-          _resetAppointment();
-          _selectedCategory = null;
-          _editingForm = false;
-        });
-      }
-      return;
-    }
-    if (!vm.isDirty) {
-      Navigator.pop(context);
-      return;
-    }
-    final action = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Änderungen speichern?'),
-        content: const Text(
-          'Deine Eingaben für alle bearbeiteten Tage sind noch nicht gespeichert.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Weiter erfassen'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'discard'),
-            child: const Text('Verwerfen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, 'save'),
-            child: const Text('Speichern'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (action == 'save') await _save();
-    if (action == 'discard') {
-      setState(() => _leaving = true);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.pop(context);
+      if (!_commitPendingAppointment()) return;
+      FocusScope.of(context).unfocus();
+      setState(() {
+        _resetAppointment();
+        _selectedCategory = null;
+        _editingForm = false;
       });
+      return;
+    }
+    if (vm.isDirty && !await _save()) return;
+    if (!mounted) return;
+    _leaving = true;
+    if (widget.onFinished case final finish?) {
+      finish(vm.savedEntryDate);
+    } else {
+      Navigator.pop(context);
     }
   }
 
@@ -198,7 +176,10 @@ class _RecordViewState extends State<RecordView> {
     builder: (context, _) => PopScope(
       canPop:
           _leaving ||
-          (_selectedCategory == null && !vm.isDirty && !vm.isSaving),
+          (_selectedCategory == null &&
+              !vm.isDirty &&
+              !vm.isSaving &&
+              vm.savedEntryDate == null),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },

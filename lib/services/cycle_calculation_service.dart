@@ -15,20 +15,26 @@ class CycleCalculationService {
             .toList()
           ..sort((a, b) => a.start.compareTo(b.start));
     final lengths = <int>[];
+    final completedCycles = <RecordedCycle>[];
     for (var i = 1; i < periods.length; i++) {
-      final length = calendarDaysBetween(
-        periods[i - 1].start,
+      final cycle = RecordedCycle(
+        periods[i - 1],
         periods[i].start,
+        eligible: !periods[i].gapBefore,
       );
-      if (length > 0 && !periods[i].gapBefore) lengths.add(length);
+      if (cycle.length <= 0) continue;
+      completedCycles.add(cycle);
+      if (cycle.eligible) lengths.add(cycle.length);
     }
     final used =
         lengths.skip(lengths.length > 6 ? lengths.length - 6 : 0).toList()
           ..sort();
-    final periodLengths = periods
-        .where((p) => p.end != null && !p.end!.isAfter(today))
+    final completedPeriods = periods.where(
+      (p) =>
+          p.end != null && !p.end!.isAfter(today) && !p.end!.isBefore(p.start),
+    );
+    final periodLengths = completedPeriods
         .map((p) => calendarDaysBetween(p.start, p.end!) + 1)
-        .where((length) => length > 0)
         .toList();
     final start = periods.isEmpty ? null : periods.last.start;
     final status = start == null
@@ -85,6 +91,8 @@ class CycleCalculationService {
       entryDays: snapshot.entryDays,
       periodDays: periodDays,
       spottingDays: spottingDays,
+      completedCycles: completedCycles.reversed,
+      completedPeriods: completedPeriods.toList().reversed,
     );
   }
 

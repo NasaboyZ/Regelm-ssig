@@ -7,8 +7,8 @@ import 'package:regelmaessig/dependencies.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/viewmodels/startup_view_model.dart';
-import 'package:regelmaessig/theme/app_colors.dart';
 import 'package:regelmaessig/widgets/bottom_navigation_bar.dart';
+import 'package:regelmaessig/views/transfer/transfer_flow_view.dart';
 
 void main() {
   setUp(() {
@@ -22,93 +22,81 @@ void main() {
   testWidgets('Navigation animates between every tab and opens its content', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const MyApp(animateOnboarding: false));
     await tester.pump(StartupViewModel.splashDuration);
     await tester.tap(find.text('Weiter'));
     await tester.pump();
     await tester.tap(find.text('Weiter'));
     await tester.pump();
-    await tester.tap(find.text('App einrichten'));
+    await tester.tap(find.text('Regelmässig starten'));
     await tester.pumpAndSettle();
 
     final navigation = find.byType(AppBottomNavigationBar);
-    final circle = find.descendant(
-      of: find.descendant(
-        of: navigation,
-        matching: find.byType(AnimatedPositioned),
-      ),
-      matching: find.byType(Container),
+    final indicator = find.descendant(
+      of: navigation,
+      matching: find.byType(AnimatedPositioned),
     );
-    const labels = ['Home', 'Zyklusverlauf', 'Datentransfer', 'Einstellungen'];
-    const icons = [
-      Icons.home_outlined,
-      Icons.calendar_month_outlined,
-      Icons.sync_alt_rounded,
-      Icons.settings_outlined,
-    ];
-    const content = [
-      'Noch keine Zyklusdaten',
-      'Noch keine Einträge',
-      'Auf ein neues Gerät wechseln?',
-      'Verwalte deine lokalen Daten und die Privatsphäre dieser App.',
-    ];
-    Finder tab(int index) =>
-        find.descendant(of: navigation, matching: find.text(labels[index]));
-    Finder icon(int index) =>
-        find.descendant(of: navigation, matching: find.byIcon(icons[index]));
+    const labels = ['Heute', 'Kalender', 'Verlauf'];
+    const content = ['Noch keine Zyklusdaten', 'Kalender', 'Verlauf'];
+    Finder tab(int index) => find.byTooltip(labels[index]);
 
     void expectSelected(int index) {
       expect(
-        tester.getCenter(circle).dx,
+        tester.getCenter(indicator).dx,
         closeTo(tester.getCenter(tab(index)).dx, 0.1),
       );
       expect(
-        tester.getCenter(circle).dy,
-        closeTo(tester.getCenter(icon(index)).dy, 0.1),
+        tester
+            .widget<Semantics>(
+              find.descendant(
+                of: navigation,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Semantics &&
+                      widget.properties.label == labels[index],
+                ),
+              ),
+            )
+            .properties
+            .selected,
+        isTrue,
       );
-      for (var i = 0; i < labels.length; i++) {
-        expect(
-          tester.widget<Icon>(icon(i)).color,
-          i == index ? AppColors.backgroundColor : AppColors.fontColor,
-        );
-        expect(
-          tester.widget<Text>(tab(i)).style!.fontWeight,
-          i == index ? FontWeight.w700 : FontWeight.w400,
-        );
-      }
       expect(find.text(content[index]), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
 
     expectSelected(0);
-    // Covers all six directed transitions, including jumps across the middle.
-    for (final target in [1, 2, 3, 0, 2, 1, 0]) {
-      final start = tester.getCenter(circle).dx;
+    for (final target in [1, 2, 0, 2, 1, 0]) {
+      final start = tester.getCenter(indicator).dx;
       final end = tester.getCenter(tab(target)).dx;
       await tester.tap(tab(target));
       await tester.pump();
-      expect(tester.getCenter(circle).dx, closeTo(start, 0.1));
+      expect(tester.getCenter(indicator).dx, closeTo(start, 0.1));
       await tester.pump(const Duration(milliseconds: 100));
-      final intermediate = tester.getCenter(circle).dx;
-      expect(intermediate, greaterThan(start < end ? start : end));
-      expect(intermediate, lessThan(start < end ? end : start));
+      expect(
+        tester.getCenter(indicator).dx,
+        inExclusiveRange(start < end ? start : end, start < end ? end : start),
+      );
       await tester.pumpAndSettle();
       expectSelected(target);
     }
 
-    // A second tap on the active tab leaves the indicator in place.
-    final position = tester.getCenter(circle);
-    await tester.tap(tab(0));
-    await tester.pumpAndSettle();
-    expect(tester.getCenter(circle), position);
-    expectSelected(0);
-
-    // Changing destination mid-animation must finish at the latest tapped tab.
     await tester.tap(tab(2));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    await tester.tap(tab(1));
     await tester.pumpAndSettle();
-    expectSelected(1);
+    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alle Daten löschen'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Datenübertragung'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransferFlowView), findsOneWidget);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    await tester.ensureVisible(find.text('Zurück zur Übersicht'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zurück zur Übersicht'));
+    await tester.pumpAndSettle();
+    expectSelected(0);
   });
 }

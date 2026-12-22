@@ -1,6 +1,21 @@
 import 'calendar_date.dart';
+import 'period_entry.dart';
 
 enum PredictionStatus { missingStart, disabled, general, personal }
+
+enum CycleMetric { cycle, period }
+
+class RecordedCycle {
+  const RecordedCycle(this.period, this.nextStart, {required this.eligible});
+
+  final PeriodEntry period;
+  final DateTime nextStart;
+  final bool eligible;
+
+  DateTime get start => period.start;
+  DateTime get end => addCalendarDays(nextStart, -1);
+  int get length => calendarDaysBetween(start, nextStart);
+}
 
 class CycleSummary {
   CycleSummary({
@@ -20,9 +35,13 @@ class CycleSummary {
     required Set<DateTime> entryDays,
     required Set<DateTime> periodDays,
     required Set<DateTime> spottingDays,
+    Iterable<RecordedCycle> completedCycles = const [],
+    Iterable<PeriodEntry> completedPeriods = const [],
   }) : entryDays = Set.unmodifiable(entryDays),
        periodDays = Set.unmodifiable(periodDays),
-       spottingDays = Set.unmodifiable(spottingDays);
+       spottingDays = Set.unmodifiable(spottingDays),
+       completedCycles = List.unmodifiable(completedCycles),
+       completedPeriods = List.unmodifiable(completedPeriods);
   final DateTime today;
   final DateTime? currentStart;
   final int? currentCycleDay;
@@ -42,6 +61,8 @@ class CycleSummary {
   final Set<DateTime> entryDays;
   final Set<DateTime> periodDays;
   final Set<DateTime> spottingDays;
+  final List<RecordedCycle> completedCycles;
+  final List<PeriodEntry> completedPeriods;
   Set<DateTime> get predictedDays => {?predictedNextStart};
   int? get daysUntilPredictedStart => predictedNextStart == null
       ? null

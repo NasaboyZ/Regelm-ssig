@@ -35,6 +35,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
     MlqrCameraSource? source,
     Future<MlqrDecoded?> Function(MlqrCameraFrame)? decode,
     this._repository,
+    this.confirmImport,
     MlqrTransferService? transfer,
     this.scanTimeout = const Duration(hours: 45),
   }) : _source = source ?? DeviceMlqrCameraSource(),
@@ -44,6 +45,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
   final MlqrCameraSource _source;
   final Future<MlqrDecoded?> Function(MlqrCameraFrame) _decode;
   final TrackingRepository? _repository;
+  final Future<bool> Function()? confirmImport;
   final MlqrTransferService _transfer;
   final Duration scanTimeout;
   Future<void> _operations = Future.value();
@@ -51,6 +53,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
   int _epoch = 0;
   bool _disposed = false;
   bool _busy = false;
+  bool _importing = false;
   final _chunks = TransferChunkAccumulator();
   final _recognitionDurations = <Duration>[];
   Stopwatch? _scanStopwatch;
@@ -71,7 +74,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
   }
 
   void resume() {
-    if (_disposed || result != null) return;
+    if (_disposed || result != null || _importing) return;
     final epoch = ++_epoch;
     if (!_sessionStarted) {
       _chunks.clear();
@@ -186,8 +189,23 @@ class TransferReceiveViewModel extends ChangeNotifier {
       final incoming = await _transfer.payloadCodec.decodeSnapshot(
         _chunks.orderedChunks,
       );
+      if (_disposed || epoch != _epoch) return;
+      _importing = true;
+      if (confirmImport case final confirm?) {
+        _timer?.cancel();
+        _stop();
+        final accepted = await confirm();
+        if (_disposed || epoch != _epoch) return;
+        if (!accepted) {
+          _sessionStarted = false;
+          _importing = false;
+          resume();
+          return;
+        }
+      }
       final repository = _repository!;
       await repository.load();
+      if (_disposed || epoch != _epoch) return;
       final merged = _transfer.mergeIncomingSnapshot(
         repository.snapshot,
         incoming,
@@ -207,6 +225,8 @@ class TransferReceiveViewModel extends ChangeNotifier {
       );
     } on FormatException {
       // A standard/non-transfer QR or a partial camera frame is ignored.
+    } finally {
+      _importing = false;
     }
   }
 
@@ -223,7 +243,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
   }
 
   void pause() {
-    if (_disposed || result != null) return;
+    if (_disposed || result != null || _importing) return;
     _epoch++;
     paused = true;
     _timer?.cancel();

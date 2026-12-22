@@ -11,7 +11,7 @@ class OnboardingViewModel extends ChangeNotifier {
   int get stepCount => OnboardingStep.values.length;
   bool get isComplete => _isComplete;
   bool get isLastStep => _step == OnboardingStep.transfer;
-  String get buttonLabel => isLastStep ? 'App einrichten' : 'Weiter';
+  String get buttonLabel => isLastStep ? 'Regelmässig starten' : 'Weiter';
 
   void next() {
     if (_isComplete) return;

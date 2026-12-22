@@ -4,13 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/mlqr_code.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/tracking_design.dart';
 import '../../viewmodels/transfer_send_view_model.dart';
 import '../../widgets/transfer/mlqr_raster_view.dart';
 
 class TransferSendView extends StatefulWidget {
-  const TransferSendView({super.key, required this.viewModel});
+  const TransferSendView({super.key, required this.viewModel, this.onScan});
 
   final TransferSendViewModel viewModel;
+  final VoidCallback? onScan;
 
   @override
   State<TransferSendView> createState() => _TransferSendViewState();
@@ -41,7 +43,107 @@ class _TransferSendViewState extends State<TransferSendView> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      widget.onScan == null ? _classic(context) : _redesigned(context);
+
+  Widget _redesigned(BuildContext context) => TrackingFlowPage(
+    header: TrackingBack(
+      label: 'Datenübertragung',
+      onPressed: () => Navigator.pop(context),
+    ),
+    content: Column(
+      children: [
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+            side: const WidgetStatePropertyAll(BorderSide.none),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? TrackingColors.ink
+                  : TrackingColors.lavender,
+            ),
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? TrackingColors.paper
+                  : TrackingColors.ink,
+            ),
+          ),
+          segments: const [
+            ButtonSegment(value: false, label: Text('Scannen')),
+            ButtonSegment(value: true, label: Text('Code zeigen')),
+          ],
+          selected: const {true},
+          onSelectionChanged: (_) => widget.onScan!(),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
+          decoration: BoxDecoration(
+            color: TrackingColors.violet,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Column(
+            children: [
+              Text(
+                'Dein QR-Code',
+                style: TrackingType.title(29, color: TrackingColors.paper),
+              ),
+              const SizedBox(height: 24),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 268),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(23),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Semantics(
+                      image: true,
+                      label: 'Multi-Layer-QR-Code mit Transferdaten',
+                      child: MlqrRasterView(
+                        raster: viewModel.frameAt(_index).raster,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Öffne den Scanner auf deinem anderen Gerät und richte ihn auf diesen Code.',
+                textAlign: TextAlign.center,
+                style: TrackingType.body(16, color: TrackingColors.paper),
+              ),
+              if (viewModel.codeCount > 1) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${_index + 1} von ${viewModel.codeCount}',
+                  style: TrackingType.body(14, color: TrackingColors.paper),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Entwicklungsmodus · Übertragung ohne Passphrase',
+                textAlign: TextAlign.center,
+                style: TrackingType.body(12, color: TrackingColors.paper),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TrackingButton(
+        label: 'Zurück zur Übersicht',
+        secondary: true,
+        onPressed: () => Navigator.pop(context),
+      ),
+    ],
+  );
+
+  Widget _classic(BuildContext context) => Scaffold(
     backgroundColor: AppColors.backgroundColor,
     appBar: AppBar(
       backgroundColor: AppColors.backgroundColor,

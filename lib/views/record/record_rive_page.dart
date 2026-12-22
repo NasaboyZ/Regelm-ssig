@@ -206,8 +206,12 @@ class _RecordRivePageState extends State<RecordRivePage> {
     if (bindings == null) return;
     _pushing = true;
     try {
-      _setString(bindings, 'date', recordDateLabel(vm.selectedDay));
       final page = _index;
+      _setString(
+        bindings,
+        'date',
+        page < 0 ? '' : recordDateLabel(vm.selectedDay),
+      );
       if (page < 0) {
         for (var i = 0; i < _sections.length; i++) {
           final flag = bindings.boolean('${_sections[i].$1}Erfasst');
@@ -461,14 +465,35 @@ class _RecordRivePageState extends State<RecordRivePage> {
                   fit: rive.Fit.fill,
                 ),
               ),
-              _action(
-                page < 0
-                    ? const Rect.fromLTWH(20, 54, 138, 45)
-                    : const Rect.fromLTWH(118, 54, 167, 45),
-                'Datum wählen',
-                widget.onChooseDate,
-              ),
-              if (page < 0)
+              if (page < 0) ...[
+                Positioned(
+                  left: 24,
+                  top: 54,
+                  child: IconButton(
+                    key: const ValueKey('record-overview-back'),
+                    tooltip: 'Zurück',
+                    onPressed: vm.isSaving ? null : widget.onBack,
+                    style: IconButton.styleFrom(
+                      backgroundColor: RecordColors.back,
+                      foregroundColor: RecordColors.ink,
+                      minimumSize: const Size.square(44),
+                    ),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                ),
+                Positioned(
+                  left: 80,
+                  top: 54,
+                  height: 44,
+                  child: TextButton(
+                    onPressed: vm.canEdit ? widget.onChooseDate : null,
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    child: Text(
+                      recordDateLabel(vm.selectedDay),
+                      style: recordDate,
+                    ),
+                  ),
+                ),
                 for (var i = 0; i < trackingCategories.length; i++)
                   _action(
                     Rect.fromLTWH(24, 177.0 + 71 * i, 354, 65),
@@ -476,13 +501,17 @@ class _RecordRivePageState extends State<RecordRivePage> {
                     () => widget.onOpenCategory(trackingCategories[i]),
                     key: ValueKey('category-${trackingCategories[i].id}'),
                     saved: vm.hasSavedCategory(trackingCategories[i]),
-                  )
-              else ...[
+                  ),
+              ] else ...[
                 _action(
-                  const Rect.fromLTWH(24, 54, 45, 45),
-                  'Zurück',
-                  widget.onBack,
+                  const Rect.fromLTWH(118, 54, 167, 45),
+                  'Datum wählen',
+                  widget.onChooseDate,
                 ),
+                _action(const Rect.fromLTWH(24, 54, 45, 45), 'Zurück', () {
+                  _pullChoices();
+                  widget.onBack();
+                }),
                 _action(
                   const Rect.fromLTWH(24, 773, 354, 56),
                   'Eintrag speichern',
