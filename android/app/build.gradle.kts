@@ -26,11 +26,21 @@ android {
         versionName = flutter.versionName
     }
 
+    val uploadKeystore = System.getenv("CM_KEYSTORE_PATH")
+    signingConfigs {
+        if (!uploadKeystore.isNullOrBlank()) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 }

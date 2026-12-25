@@ -60,29 +60,23 @@ class MlqrTransferService {
        profile =
            profile ??
            const MlqrTransferProfileSelector().select(measuredProfiles),
-       targetQrVersion =
-           targetQrVersion ??
-           (profile ??
-                   const MlqrTransferProfileSelector().select(measuredProfiles))
-               .targetQrVersion,
-       maxPayloadLayersPerCode =
-           maxPayloadLayersPerCode ??
-           (profile ??
-                   const MlqrTransferProfileSelector().select(measuredProfiles))
-               .maxPayloadLayersPerCode,
        _automaticUnmeasuredProfile =
            profile == null &&
            measuredProfiles.isEmpty &&
            targetQrVersion == null &&
-           maxPayloadLayersPerCode == null;
+           maxPayloadLayersPerCode == null {
+    this.targetQrVersion = targetQrVersion ?? this.profile.targetQrVersion;
+    this.maxPayloadLayersPerCode =
+        maxPayloadLayersPerCode ?? this.profile.maxPayloadLayersPerCode;
+  }
 
   final MlqrEncoderService encoder;
   final MlqrDecoderService decoder;
   final TrackingSnapshotTransferCodec payloadCodec;
   final MlqrRenderer renderer;
   final MlqrTransferProfile profile;
-  final int targetQrVersion;
-  final int maxPayloadLayersPerCode;
+  late final int targetQrVersion;
+  late final int maxPayloadLayersPerCode;
   final bool _automaticUnmeasuredProfile;
 
   Future<MlqrTransferSequence> encodeEncryptedSnapshot(
@@ -119,7 +113,6 @@ class MlqrTransferService {
     return _encodePackage(package, stopwatch.elapsed);
   }
 
-  //test
   int _recommendedChunkSize(String transferId, {required bool encrypted}) {
     var low = 32;
     var high = 1800;
@@ -223,10 +216,13 @@ class MlqrTransferService {
     Iterable<MlqrDecoded> decodedCodes, {
     required String passphrase,
   }) async {
-    return payloadCodec.decodeSnapshot(
-      _chunksFromDecodedCodes(decodedCodes),
-      passphrase: passphrase,
-    );
+    final chunks = _chunksFromDecodedCodes(decodedCodes);
+    if (chunks.any((chunk) => !chunk.encrypted)) {
+      throw const TransferPayloadException(
+        'Ein verschlüsselter Transfer wird erwartet.',
+      );
+    }
+    return payloadCodec.decodeSnapshot(chunks, passphrase: passphrase);
   }
 
   Future<TrackingSnapshot> decodeUnencryptedSnapshotForDevelopment(
@@ -278,6 +274,9 @@ class MlqrTransferService {
 
   List<MlqrDecoded> _decodeCodes(Iterable<MlqrCode> codes) => [
     for (final code in codes)
-      decoder.decodeRaster(code.raster, opticalLayerCount: code.layers.length),
+      decoder.decodeRaster(
+        code.raster,
+        opticalLayerCount: code.opticalLayerCount,
+      ),
   ];
 }

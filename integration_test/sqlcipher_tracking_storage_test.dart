@@ -157,9 +157,8 @@ void main() {
   }
 
   setUp(() async {
-    directory = await Directory(
-      await getDatabasesPath(),
-    ).createTemp('tracking_test_');
+    directory = await Directory(await getDatabasesPath())
+        .createTemp('tracking_test_');
     path = p.join(directory.path, 'tracking.db');
     storage = connect();
   });
@@ -171,7 +170,7 @@ void main() {
     await directory.delete(recursive: true);
   });
 
-  testWidgets('v1 migrates all fields and category order to encrypted v2', (
+  testWidgets('v1 migrates all fields and category order to encrypted v3', (
     _,
   ) async {
     await createLegacy();
@@ -183,7 +182,7 @@ void main() {
     ]);
     final db = await inspect();
     try {
-      expect(await db.getVersion(), 2);
+      expect(await db.getVersion(), 3);
       for (final table in [
         'day_entries',
         'custom_categories',
@@ -264,7 +263,7 @@ void main() {
     expect((await connect().read()).days, isEmpty);
     final db = await inspect();
     try {
-      expect(await db.getVersion(), 2);
+      expect(await db.getVersion(), 3);
       expect(await db.query('tracking_metadata'), hasLength(1));
     } finally {
       await db.close();
@@ -358,14 +357,14 @@ void main() {
     await storage.close();
     final db = await inspect();
     try {
-      await db.setVersion(3);
+      await db.setVersion(4);
     } finally {
       await db.close();
     }
     await expectLater(connect().read(), throwsStateError);
     final check = await inspect();
     try {
-      expect(await check.getVersion(), 3);
+      expect(await check.getVersion(), 4);
       expect(await check.query('day_entries'), hasLength(2));
     } finally {
       await check.close();
@@ -400,17 +399,18 @@ void main() {
         await _openMood(tester);
         await _tapCalm(tester);
         await tester.tap(find.byKey(const ValueKey('record-save')));
+        final back = find.byTooltip('Zurück');
+        for (var i = 0; i < 50 && back.evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         await tester.pump(const Duration(milliseconds: 400));
-        await tester.pumpAndSettle();
         expect(find.byType(RecordView), findsOneWidget);
         expect(find.text('Eintrag gespeichert'), findsNothing);
         await tester.tap(find.byTooltip('Zurück'));
         await tester.pumpAndSettle();
         expect(find.text('Eintrag gespeichert'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
-        final selectedStorage =
-            GetIt.instance<TrackingStorage>() as SqlCipherTrackingStorage;
-        await selectedStorage.close();
+        await GetIt.instance.reset();
         final reopened = SqlCipherTrackingStorage(
           path: p.join(directory.path, 'regelmaessig_tracking_debug.db'),
           keyProvider: DebugTrackingKeys.databaseKey,
@@ -424,10 +424,6 @@ void main() {
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox());
-        if (GetIt.instance.isRegistered<TrackingStorage>()) {
-          await (GetIt.instance<TrackingStorage>() as SqlCipherTrackingStorage)
-              .close();
-        }
         await GetIt.instance.reset();
         await databaseFactory.setDatabasesPath(originalDirectory);
       }

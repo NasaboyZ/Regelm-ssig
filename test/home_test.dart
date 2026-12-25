@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
@@ -9,7 +8,6 @@ import 'package:regelmaessig/viewmodels/startup_view_model.dart';
 import 'package:regelmaessig/widgets/cycle/cycle_calendar.dart';
 
 void main() {
-  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
   testWidgets('Home shows the design without gear or preview badge', (
     tester,
   ) async {

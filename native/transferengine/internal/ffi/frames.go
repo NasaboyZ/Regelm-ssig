@@ -37,18 +37,18 @@ func ParseChunks(input []byte) ([]protocol.Chunk, bool) {
 		return nil, false
 	}
 	count := int(binary.BigEndian.Uint32(input[:4]))
-	if count < 1 || count > protocol.MaxChunks {
+	if count < 1 || count > protocol.MaxChunks || count > (len(input)-4)/4 {
 		return nil, false
 	}
 	offset := 4
 	chunks := make([]protocol.Chunk, 0, count)
 	for index := 0; index < count; index++ {
-		if offset+4 > len(input) {
+		if len(input)-offset < 4 {
 			return nil, false
 		}
 		length := int(binary.BigEndian.Uint32(input[offset:]))
 		offset += 4
-		if length < 0 || offset+length > len(input) {
+		if length < 0 || length > len(input)-offset {
 			return nil, false
 		}
 		chunk, err := protocol.ParseChunk(input[offset : offset+length])

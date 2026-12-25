@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+
 import 'repositories/tracking_repository.dart';
 import 'services/appointment_reminders.dart';
 import 'services/debug_tracking_keys.dart';
@@ -20,9 +21,15 @@ void configureDependencies({TrackingStorage? trackingStorage}) {
           keyProvider: DebugTrackingKeys.databaseKey,
           dataKeyProvider: DebugTrackingKeys.dataKey,
         ),
+    dispose: (storage) async {
+      if (trackingStorage == null && storage is SqlCipherTrackingStorage) {
+        await storage.close();
+      }
+    },
   );
   services.registerLazySingleton<TrackingRepository>(
     () => TrackingRepository(services<TrackingStorage>()),
+    dispose: (repository) => repository.dispose(),
   );
   services.registerLazySingleton<AppointmentReminders>(
     LocalAppointmentReminders.new,

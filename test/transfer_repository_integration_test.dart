@@ -9,6 +9,7 @@ import 'package:regelmaessig/services/tracking_storage.dart';
 import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
 import 'package:regelmaessig/views/transfer/transfer_flow_view.dart';
 import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
+
 import 'support/fake_mlqr_camera.dart';
 
 class MemoryTrackingStorage implements TrackingStorage {
@@ -39,18 +40,20 @@ void main() {
           ),
         },
       );
-      final sequence = await MlqrTransferService()
-          .encodeUnencryptedSnapshotForDevelopment(
-            sourceSnapshot,
-            transferId: 'integration-transfer',
-            chunkSize: 5,
-          );
+      final sequence = (await tester.runAsync(
+        () => MlqrTransferService().encodeEncryptedSnapshot(
+          sourceSnapshot,
+          transferId: 'integration-transfer',
+          passphrase: 'local test passphrase',
+          chunkSize: 5,
+        ),
+      ))!;
       final decoder = const MlqrDecoderService();
       final decoded = [
         for (final code in sequence.codes)
           decoder.decodeRaster(
             code.raster,
-            opticalLayerCount: code.layers.length,
+            opticalLayerCount: code.opticalLayerCount,
           ),
       ];
       final storage = MemoryTrackingStorage(TrackingSnapshot());
@@ -68,13 +71,16 @@ void main() {
                     MaterialPageRoute(
                       builder: (_) => TransferFlowView(
                         repository: repository,
-                        receiver: (confirm) => TransferReceiveViewModel(
-                          source: camera,
-                          repository: repository,
-                          confirmImport: confirm,
-                          decode: (_) async =>
-                              index < decoded.length ? decoded[index++] : null,
-                        ),
+                        receiver: (passphrase, confirm) =>
+                            TransferReceiveViewModel(
+                              source: camera,
+                              passphrase: passphrase,
+                              repository: repository,
+                              confirmImport: confirm,
+                              decode: (_) async => index < decoded.length
+                                  ? decoded[index++]
+                                  : null,
+                            ),
                       ),
                     ),
                   );
@@ -100,6 +106,8 @@ void main() {
       await tap('Weiter');
       expect(camera.starts, 0);
       await tap('Daten empfangen');
+      await tester.enterText(find.byType(TextField), 'local test passphrase');
+      await tap('Fortfahren');
       expect(camera.starts, 1);
       expect(find.byType(TransferReceiveView), findsOneWidget);
       expect(find.text('Daten senden'), findsNothing);
@@ -108,22 +116,38 @@ void main() {
       expect(find.text('Was möchtest du tun?'), findsOneWidget);
       expect(camera.stops, 2);
       await tap('Daten empfangen');
+      await tester.enterText(find.byType(TextField), 'wrong passphrase');
+      await tap('Fortfahren');
       expect(camera.starts, 2);
 
-      for (final _ in decoded) {
-        camera.onFrame!(
-          MlqrCameraFrame(
-            width: 1,
-            height: 1,
-            format: MlqrCameraFormat.bgra8888,
-            planes: [
-              MlqrCameraPlane([0, 0, 0, 255], 4, 4),
-            ],
-          ),
-        );
-        await tester.pump();
+      Future<void> scanSequenceUntil(String label) async {
+        index = 0;
+        for (final _ in decoded) {
+          camera.onFrame!(
+            MlqrCameraFrame(
+              width: 1,
+              height: 1,
+              format: MlqrCameraFormat.bgra8888,
+              planes: [
+                MlqrCameraPlane([0, 0, 0, 255], 4, 4),
+              ],
+            ),
+          );
+          await tester.pump();
+        }
+        for (var i = 0; i < 30 && find.text(label).evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
       }
-      await tester.pumpAndSettle();
+
+      await scanSequenceUntil('Erneut versuchen');
+      expect(repository.snapshot.days, isEmpty);
+      await tap('Erneut versuchen');
+      await tester.enterText(find.byType(TextField), 'local test passphrase');
+      await tap('Fortfahren');
+      await scanSequenceUntil('Code erkannt');
       expect(find.text('Code erkannt'), findsOneWidget);
       expect(repository.snapshot.days, isEmpty);
       await tap('Daten übernehmen');

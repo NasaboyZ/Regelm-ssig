@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/day_entry.dart';
 import '../models/period_entry.dart';
 import '../models/tracking_catalog.dart';
@@ -315,8 +316,7 @@ class RecordViewModel extends ChangeNotifier {
       await repository.save(snapshot);
     } catch (_) {
       _state = const RecordReady();
-      saveError =
-          'Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten. Bitte versuche es erneut.';
+      saveError = 'Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten. Bitte versuche es erneut.';
       _notify();
       return false;
     }

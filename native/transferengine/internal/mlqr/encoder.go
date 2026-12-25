@@ -88,13 +88,12 @@ func compose(mats [][][]bool, version int, pad bool) (Raster, error) {
 		return Raster{}, errors.New("dummy layers require a QR-sized matrix")
 	}
 	pixels := make([]byte, size*size*3)
-	for index := range pixels {
-		pixels[index] = 0
-	}
 	for layer := 0; layer < total; layer++ {
-		matrix := dummy(size)
+		var matrix [][]bool
 		if layer < len(mats) {
 			matrix = mats[layer]
+		} else {
+			matrix = dummy(size)
 		}
 		channel := layer / len(partition)
 		weight := partition[layer%len(partition)]

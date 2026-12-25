@@ -1,7 +1,10 @@
 import 'dart:io';
+
 import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
 import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
+
 import 'support/fake_mlqr_camera.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -23,8 +26,8 @@ TransferResultViewModel sample(bool success) => TransferResultViewModel(
         )
       : TransferFailed(
           reason: TransferFailureReason.incomplete,
-          receivedCodeCount: 9,
-          expectedCodeCount: 12,
+          receivedChunkCount: 9,
+          expectedChunkCount: 12,
         ),
 );
 
@@ -69,20 +72,20 @@ void main() {
         );
         expect(failure.description, isNotEmpty);
       }
-      expect(sample(false).codeSummary, '9 von 12 Codes empfangen');
+      expect(sample(false).codeSummary, '9 von 12 Paketen empfangen');
       expect(
         () => TransferFailed(
           reason: TransferFailureReason.incomplete,
-          receivedCodeCount: 12,
-          expectedCodeCount: 12,
+          receivedChunkCount: 12,
+          expectedChunkCount: 12,
         ),
         throwsArgumentError,
       );
       expect(
         () => TransferFailed(
           reason: TransferFailureReason.incomplete,
-          receivedCodeCount: 13,
-          expectedCodeCount: 12,
+          receivedChunkCount: 13,
+          expectedChunkCount: 12,
         ),
         throwsRangeError,
       );
@@ -121,7 +124,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           find.text(
-            success ? '12 von 12 Codes empfangen' : '9 von 12 Codes empfangen',
+            success
+                ? '12 von 12 Codes empfangen'
+                : '9 von 12 Paketen empfangen',
           ),
           findsOneWidget,
         );
@@ -156,9 +161,8 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(1.5)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(1.5)),
               child: child!,
             ),
             home: TransferResultView(viewModel: sample(success)),
@@ -208,9 +212,8 @@ void main() {
         await tester.runAsync(() async {
           final image = await boundary.toImage(pixelRatio: 2);
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          await File(
-            '$prefix-${success ? 'success' : 'failure'}.png',
-          ).writeAsBytes(bytes!.buffer.asUint8List());
+          await File('$prefix-${success ? 'success' : 'failure'}.png')
+              .writeAsBytes(bytes!.buffer.asUint8List());
           image.dispose();
         });
       }

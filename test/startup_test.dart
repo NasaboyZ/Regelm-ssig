@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
@@ -13,8 +12,6 @@ import 'package:regelmaessig/views/startup_artboard.dart';
 import 'package:rive/rive.dart' as rive;
 
 void main() {
-  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   testWidgets('Animated startup shows the splash while Rive loads', (
     tester,
   ) async {

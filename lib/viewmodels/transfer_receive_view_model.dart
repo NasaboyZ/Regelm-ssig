@@ -36,12 +36,14 @@ class TransferReceiveViewModel extends ChangeNotifier {
     Future<MlqrDecoded?> Function(MlqrCameraFrame)? decode,
     this._repository,
     this.confirmImport,
+    this.passphrase,
     MlqrTransferService? transfer,
     this.scanTimeout = const Duration(hours: 45),
   }) : _source = source ?? DeviceMlqrCameraSource(),
        _decode = decode ?? decodeCameraFrame,
        _transfer = transfer ?? MlqrTransferService();
 
+  final String? passphrase;
   final MlqrCameraSource _source;
   final Future<MlqrDecoded?> Function(MlqrCameraFrame) _decode;
   final TrackingRepository? _repository;
@@ -67,7 +69,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
   CameraController? get camera => _source.controller;
   int get receivedChunkCount => _chunks.receivedCount;
   int? get expectedChunkCount => _chunks.expectedCount;
-  List<int> get missingChunkIndexes => _chunks.missingIndexes;
+  int get missingChunkCount => (expectedChunkCount ?? 0) - receivedChunkCount;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -125,10 +127,10 @@ class TransferReceiveViewModel extends ChangeNotifier {
           reason: expectedChunkCount == null
               ? TransferFailureReason.unreadable
               : TransferFailureReason.incomplete,
-          receivedCodeCount: expectedChunkCount == null
+          receivedChunkCount: expectedChunkCount == null
               ? null
               : receivedChunkCount,
-          expectedCodeCount: expectedChunkCount,
+          expectedChunkCount: expectedChunkCount,
         ),
         epoch,
       ),
@@ -143,6 +145,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
     try {
       final recognitionStopwatch = Stopwatch()..start();
       final decoded = await _decode(frame);
+      if (_disposed || epoch != _epoch) return;
       if (decoded != null) {
         if (_repository == null) {
           _finish(TransferCodeRead(decoded), epoch);
@@ -172,7 +175,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
       ];
       if (parsed.isEmpty) return;
       final first = parsed.first;
-      if (first.encrypted) {
+      if (!first.encrypted || passphrase == null) {
         _finish(
           TransferFailed(reason: TransferFailureReason.verificationFailed),
           epoch,
@@ -186,14 +189,15 @@ class TransferReceiveViewModel extends ChangeNotifier {
         _notify();
       }
       if (!_chunks.isComplete || _disposed) return;
+      _importing = true;
+      _timer?.cancel();
+      _stop();
       final incoming = await _transfer.payloadCodec.decodeSnapshot(
         _chunks.orderedChunks,
+        passphrase: passphrase,
       );
       if (_disposed || epoch != _epoch) return;
-      _importing = true;
       if (confirmImport case final confirm?) {
-        _timer?.cancel();
-        _stop();
         final accepted = await confirm();
         if (_disposed || epoch != _epoch) return;
         if (!accepted) {
@@ -204,17 +208,39 @@ class TransferReceiveViewModel extends ChangeNotifier {
         }
       }
       final repository = _repository!;
-      await repository.load();
-      if (_disposed || epoch != _epoch) return;
-      final merged = _transfer.mergeIncomingSnapshot(
-        repository.snapshot,
-        incoming,
-      );
-      await repository.save(merged);
+      try {
+        await repository.load();
+        if (_disposed || epoch != _epoch) return;
+        final merged = _transfer.mergeIncomingSnapshot(
+          repository.snapshot,
+          incoming,
+        );
+        await repository.save(merged);
+      } catch (_) {
+        _finish(
+          TransferFailed(reason: TransferFailureReason.importFailed),
+          epoch,
+        );
+        return;
+      }
       _finish(
         TransferSucceeded(
-          codeCount: _chunks.receivedCount,
-          importedCategories: TransferDataCategory.values.toSet(),
+          codeCount: _recognitionDurations.length,
+          importedCategories: {
+            if (incoming.days.isNotEmpty ||
+                incoming.periods.isNotEmpty ||
+                incoming.categories.isNotEmpty)
+              TransferDataCategory.cycleAndDayData,
+            if (incoming.days.values.any(
+              (day) =>
+                  day.note.isNotEmpty ||
+                  day.weight != null ||
+                  day.temperature != null,
+            ))
+              TransferDataCategory.notesAndMeasurements,
+            if (incoming.days.values.any((day) => day.appointments.isNotEmpty))
+              TransferDataCategory.appointments,
+          },
         ),
         epoch,
       );

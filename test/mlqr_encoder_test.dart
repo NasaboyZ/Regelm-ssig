@@ -108,45 +108,42 @@ void main() {
     expect(code.dummyCount, 0);
   });
 
-  test(
-    'Seven plus two dummies: white background and exactly three finder patterns',
-    () {
-      final code = encoder.encode(List.generate(7, (i) => packet('Layer $i')));
-      expect(code.layers.length, 9);
-      expect(code.payloadCount, 7);
-      expect(code.dummyCount, 2);
-      expect(
-        code.layers.take(7).map((l) => l.payloadIndex),
-        orderedEquals(List.generate(7, (i) => i)),
-      );
-      expect(code.layers.skip(7).every((layer) => layer.isDummy), isTrue);
-      final size = code.raster.width;
-      for (final layer in code.layers.skip(7)) {
-        final dummy = layer.matrix;
-        expect(dummy.darkModules.where((dark) => dark).length, 3 * 33);
-        for (final (top, left) in [(0, 0), (0, size - 7), (size - 7, 0)]) {
-          expect(dummy.isDark(top, left), isTrue);
-          expect(dummy.isDark(top + 1, left + 1), isFalse);
-          expect(dummy.isDark(top + 3, left + 3), isTrue);
-          final separatorRow = top == 0 ? 7 : top - 1;
-          final separatorColumn = left == 0 ? 7 : left - 1;
-          expect(dummy.isDark(separatorRow, separatorColumn), isFalse);
-          for (var r = 0; r < 7; r++) {
-            for (var c = 0; c < 7; c++) {
-              expect(
-                dummy.isDark(top + r, left + c),
-                code.layers.first.matrix.isDark(top + r, left + c),
-              );
-            }
+  test('Seven plus two dummies: white background and exactly three finder patterns', () {
+    final code = encoder.encode(List.generate(7, (i) => packet('Layer $i')));
+    expect(code.layers.length, 9);
+    expect(code.payloadCount, 7);
+    expect(code.dummyCount, 2);
+    expect(
+      code.layers.take(7).map((l) => l.payloadIndex),
+      orderedEquals(List.generate(7, (i) => i)),
+    );
+    expect(code.layers.skip(7).every((layer) => layer.isDummy), isTrue);
+    final size = code.raster.width;
+    for (final layer in code.layers.skip(7)) {
+      final dummy = layer.matrix;
+      expect(dummy.darkModules.where((dark) => dark).length, 3 * 33);
+      for (final (top, left) in [(0, 0), (0, size - 7), (size - 7, 0)]) {
+        expect(dummy.isDark(top, left), isTrue);
+        expect(dummy.isDark(top + 1, left + 1), isFalse);
+        expect(dummy.isDark(top + 3, left + 3), isTrue);
+        final separatorRow = top == 0 ? 7 : top - 1;
+        final separatorColumn = left == 0 ? 7 : left - 1;
+        expect(dummy.isDark(separatorRow, separatorColumn), isFalse);
+        for (var r = 0; r < 7; r++) {
+          for (var c = 0; c < 7; c++) {
+            expect(
+              dummy.isDark(top + r, left + c),
+              code.layers.first.matrix.isDark(top + r, left + c),
+            );
           }
         }
       }
-      expect(code.raster.pixelAt(0, 0), 0);
-      expect(code.raster.pixelAt(1, 1), 0xffffff);
-      final whiteInput = encoder.compose(List.generate(7, (_) => matrix(21)));
-      expect(whiteInput.raster.pixelAt(10, 10), 0xffffff);
-    },
-  );
+    }
+    expect(code.raster.pixelAt(0, 0), 0);
+    expect(code.raster.pixelAt(1, 1), 0xffffff);
+    final whiteInput = encoder.compose(List.generate(7, (_) => matrix(21)));
+    expect(whiteInput.raster.pixelAt(10, 10), 0xffffff);
+  });
 
   test(
     'One to fifteen payload layers preserve input order and pad predictably',

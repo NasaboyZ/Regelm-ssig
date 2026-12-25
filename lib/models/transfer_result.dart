@@ -48,25 +48,25 @@ class TransferSucceeded extends TransferResult {
 class TransferFailed extends TransferResult {
   TransferFailed({
     required this.reason,
-    this.receivedCodeCount,
-    this.expectedCodeCount,
+    this.receivedChunkCount,
+    this.expectedChunkCount,
   }) {
-    final received = receivedCodeCount;
-    final expected = expectedCodeCount;
+    final received = receivedChunkCount;
+    final expected = expectedChunkCount;
     if ((received == null) != (expected == null)) {
       throw ArgumentError(
-        'Empfangene und erwartete Codeanzahl gemeinsam angeben.',
+        'Empfangene und erwartete Paketanzahl gemeinsam angeben.',
       );
     }
     if (received != null && expected != null) {
       if (expected < 1) {
-        throw RangeError.range(expected, 1, null, 'expectedCodeCount');
+        throw RangeError.range(expected, 1, null, 'expectedChunkCount');
       }
       RangeError.checkValueInInterval(
         received,
         0,
         expected,
-        'receivedCodeCount',
+        'receivedChunkCount',
       );
       if (reason == TransferFailureReason.incomplete && received == expected) {
         throw ArgumentError(
@@ -77,6 +77,6 @@ class TransferFailed extends TransferResult {
   }
 
   final TransferFailureReason reason;
-  final int? receivedCodeCount;
-  final int? expectedCodeCount;
+  final int? receivedChunkCount;
+  final int? expectedChunkCount;
 }

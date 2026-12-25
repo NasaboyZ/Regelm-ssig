@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/dependencies.dart';
 import 'package:regelmaessig/main.dart';
@@ -14,7 +13,6 @@ import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
 
 void main() {
   setUp(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     configureDependencies(
       trackingStorage: DemoTrackingStorage(TrackingSnapshot()),
     );
@@ -110,10 +108,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Zyklusdaten übertragen'), findsNothing);
     expect(find.text('Daten empfangen'), findsOneWidget);
-    expect(find.textContaining('Übertragung ohne Passphrase'), findsOneWidget);
     expect(find.byType(TransferReceiveView), findsNothing);
 
     await tester.tap(find.text('Daten senden'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'test passphrase');
+    await tester.pump();
+    await tester.tap(find.text('Fortfahren'));
     await tester.pumpAndSettle(
       const Duration(milliseconds: 100),
       EnginePhase.sendSemanticsUpdate,
@@ -156,6 +157,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Was möchtest du tun?'), findsOneWidget);
     await tester.tap(find.text('Daten senden'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'test passphrase');
+    await tester.pump();
+    await tester.tap(find.text('Fortfahren'));
     await tester.pumpAndSettle();
     await tester.tap(backToRoles);
     await tester.pumpAndSettle();

@@ -1,7 +1,10 @@
 import 'dart:io';
+
 import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
 import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
+
 import 'support/fake_mlqr_camera.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -44,12 +47,8 @@ void main() {
         );
     final model = TransferSendViewModel.sequence(sequence);
 
-    expect(model.temporalFrameCount, 0);
     expect(model.codeCount, sequence.codeCount);
-    expect(
-      model.frames.every((frame) => frame.mode == TransferDisplayMode.layered),
-      isTrue,
-    );
+    expect(model.codes, orderedEquals(sequence.codes));
   });
 
   testWidgets('Send opens an actual MLQR preview; both exit actions return', (
@@ -61,7 +60,7 @@ void main() {
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(find.byType(TransferSendView), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byTooltip('Zurück'), findsOneWidget);
     expect(find.byIcon(Icons.help_outline), findsNothing);
     expect(find.byIcon(Icons.close), findsNothing);
     expect(find.text('Code 1 von 1'), findsOneWidget);
@@ -77,7 +76,7 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
     expect(find.text('Code 1 von 1'), findsOneWidget);
     expect(find.textContaining('Codes bestätigt'), findsNothing);
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
     expect(find.byType(TransferSendView), findsNothing);
 
@@ -109,9 +108,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(1.5)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(1.5)),
           child: child!,
         ),
         home: TransferSendView(viewModel: TransferSendViewModel.preview()),
@@ -132,9 +130,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(1.5)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.5)),
             child: child!,
           ),
           home: TransferSendView.inFlow(viewModel: viewModel),
@@ -150,7 +147,7 @@ void main() {
       final hint = find.textContaining('Öffne den Scanner');
       expect(qr.top, greaterThanOrEqualTo(12));
       expect(qr.bottom, lessThan(tester.getTopLeft(hint).dy));
-      final raster = viewModel.frameAt(0).raster;
+      final raster = viewModel.codes.first.displayRaster;
       expect(qr.size.aspectRatio, closeTo(raster.width / raster.height, 0.001));
       expect(find.text('Zur Rollenauswahl').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);

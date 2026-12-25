@@ -536,8 +536,7 @@ void _showLegend(BuildContext context) {
             const _LegendRow(
               symbol: _PeriodSwatch(forecast: true),
               title: 'Erwartete Periode',
-              body:
-                  'Die gestrichelte Linie zeigt eine Vorhersage. Die Tage können abweichen.',
+              body: 'Die gestrichelte Linie zeigt eine Vorhersage. Die Tage können abweichen.',
             ),
             const _LegendRow(
               symbol: Icon(

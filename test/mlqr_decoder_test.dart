@@ -7,39 +7,12 @@ import 'package:regelmaessig/models/mlqr_decoded.dart';
 import 'package:regelmaessig/services/mlqr_decoder_service.dart';
 import 'package:regelmaessig/services/mlqr_encoder_service.dart';
 
+import 'support/qr_test_raster.dart';
+
 List<Uint8List> packets(int count) => [
   for (var i = 0; i < count; i++)
     Uint8List.fromList(List.generate(35 + i, (j) => (j * 37 + i * 29) % 256)),
 ];
-
-MlqrRgbRaster enlarge(
-  MlqrRgbRaster raster, {
-  int scale = 6,
-  bool tint = false,
-}) {
-  final width = (raster.width + 8) * scale;
-  final height = (raster.height + 8) * scale;
-  return MlqrRgbRaster(
-    width: width,
-    height: height,
-    pixels: [
-      for (var row = 0; row < height; row++)
-        for (var col = 0; col < width; col++)
-          (() {
-            final x = col ~/ scale - 4;
-            final y = row ~/ scale - 4;
-            final rgb =
-                x < 0 || y < 0 || x >= raster.width || y >= raster.height
-                ? 0xffffff
-                : raster.pixelAt(y, x);
-            if (!tint) return rgb;
-            return ((((rgb >> 16) & 255) * 0.7 + 20).round() << 16) |
-                ((((rgb >> 8) & 255) * 0.8 + 15).round() << 8) |
-                ((rgb & 255) * 0.65 + 25).round();
-          })(),
-    ],
-  );
-}
 
 MlqrRgbRaster rotate(MlqrRgbRaster image) => MlqrRgbRaster(
   width: image.height,
@@ -112,22 +85,19 @@ void main() {
     },
   );
 
-  test(
-    'Camera path finds code, counts reference cells and recovers rotated/tinted RGB',
-    () {
-      final input = packets(3);
-      final encoded = encoder.encode(input);
-      var image = enlarge(encoded.displayRaster, tint: true);
-      for (var turn = 0; turn < 4; turn++) {
-        expect(
-          decoder.decodeImage(image).packets,
-          input,
-          reason: 'Rotation $turn',
-        );
-        image = rotate(image);
-      }
-    },
-  );
+  test('Camera path finds code, counts reference cells and recovers rotated/tinted RGB', () {
+    final input = packets(3);
+    final encoded = encoder.encode(input);
+    var image = enlarge(encoded.displayRaster, tint: true);
+    for (var turn = 0; turn < 4; turn++) {
+      expect(
+        decoder.decodeImage(image).packets,
+        input,
+        reason: 'Rotation $turn',
+      );
+      image = rotate(image);
+    }
+  });
 
   test(
     'Image path reads the paper seven-layer layout with nine optical layers',
@@ -141,23 +111,20 @@ void main() {
     },
   );
 
-  test(
-    'Digital and synthetic camera paths remain complete at seven, nine and fifteen layers',
-    () {
-      for (final count in [7, 9, 15]) {
-        final input = packets(count);
-        final encoded = encoder.encode(input);
-        final digital = decoder.decodeRaster(
-          encoded.raster,
-          opticalLayerCount: encoded.layers.length,
-        );
-        expect(digital.packets, input, reason: 'digital $count layers');
+  test('Digital and synthetic camera paths remain complete at seven, nine and fifteen layers', () {
+    for (final count in [7, 9, 15]) {
+      final input = packets(count);
+      final encoded = encoder.encode(input);
+      final digital = decoder.decodeRaster(
+        encoded.raster,
+        opticalLayerCount: encoded.layers.length,
+      );
+      expect(digital.packets, input, reason: 'digital $count layers');
 
-        final camera = decoder.decodeImage(enlarge(encoded.displayRaster));
-        expect(camera.packets, input, reason: 'camera $count layers');
-      }
-    },
-  );
+      final camera = decoder.decodeImage(enlarge(encoded.displayRaster));
+      expect(camera.packets, input, reason: 'camera $count layers');
+    }
+  });
 
   test('Temporal fallback decodes one complete QR layer', () {
     final input = packets(3);
@@ -182,28 +149,25 @@ void main() {
     expect(decoder.decodeTemporalImage(temporal).packets, [input.first]);
   });
 
-  test(
-    'Ordinary QR without reference bar and ambiguous channel values are rejected',
-    () {
-      final encoded = encoder.encode(packets(3));
-      expect(
-        () => decoder.decodeImage(enlarge(encoded.raster)),
-        throwsA(isA<MlqrDecodeException>()),
-      );
-      final pixelData = encoded.raster.pixels.toList()..[0] = 0x120000;
-      expect(
-        () => decoder.decodeRaster(
-          MlqrRgbRaster(
-            width: encoded.raster.width,
-            height: encoded.raster.height,
-            pixels: pixelData,
-          ),
-          opticalLayerCount: 3,
+  test('Ordinary QR without reference bar and ambiguous channel values are rejected', () {
+    final encoded = encoder.encode(packets(3));
+    expect(
+      () => decoder.decodeImage(enlarge(encoded.raster)),
+      throwsA(isA<MlqrDecodeException>()),
+    );
+    final pixelData = encoded.raster.pixels.toList()..[0] = 0x120000;
+    expect(
+      () => decoder.decodeRaster(
+        MlqrRgbRaster(
+          width: encoded.raster.width,
+          height: encoded.raster.height,
+          pixels: pixelData,
         ),
-        throwsA(isA<MlqrDecodeException>()),
-      );
-    },
-  );
+        opticalLayerCount: 3,
+      ),
+      throwsA(isA<MlqrDecodeException>()),
+    );
+  });
 
   test(
     'A destroyed layer cannot be silently dropped or reported as success',

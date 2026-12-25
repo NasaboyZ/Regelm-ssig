@@ -18,7 +18,7 @@ void main() {
     const Directionality(
       textDirection: TextDirection.ltr,
       child: Banner(
-        message: '1Jahr ziklus',
+        message: 'Zyklus-Demo',
         location: BannerLocation.topEnd,
         child: MyApp(),
       ),

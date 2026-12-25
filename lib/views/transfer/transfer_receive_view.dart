@@ -227,12 +227,12 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _model.missingChunkIndexes.isEmpty
+                      _model.missingChunkCount == 0
                           ? '${_model.receivedChunkCount} von '
                                 '${_model.expectedChunkCount} Chunks empfangen'
                           : '${_model.receivedChunkCount} von '
                                 '${_model.expectedChunkCount} Chunks empfangen · '
-                                '${_model.missingChunkIndexes.length} fehlen',
+                                '${_model.missingChunkCount} fehlen',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 14,

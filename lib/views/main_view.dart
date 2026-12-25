@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
+
 import '../dependencies.dart';
 import '../models/cycle_summary.dart';
 import '../repositories/tracking_repository.dart';

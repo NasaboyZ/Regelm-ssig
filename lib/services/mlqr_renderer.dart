@@ -10,8 +10,6 @@ abstract interface class MlqrRenderer {
     required int maxLayersPerCode,
     bool padWithDummies = true,
   });
-
-  bool get supportsTemporalFallback;
 }
 
 class DartMlqrRenderer implements MlqrRenderer {
@@ -37,7 +35,4 @@ class DartMlqrRenderer implements MlqrRenderer {
         ),
     ];
   }
-
-  @override
-  bool get supportsTemporalFallback => true;
 }

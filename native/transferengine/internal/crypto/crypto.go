@@ -5,13 +5,12 @@ import (
 	"compress/gzip"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/pbkdf2"
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
-
-	"crypto/sha256"
-	"golang.org/x/crypto/pbkdf2"
 )
 
 const (
@@ -55,14 +54,9 @@ func Encrypt(compressed []byte, passphrase, transferID string) (ciphertext, salt
 	if _, err = rand.Read(salt); err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("create salt: %w", err)
 	}
-	key := pbkdf2.Key([]byte(passphrase), salt, PBKDF2Iterations, KeyLength, sha256.New)
-	block, err := aes.NewCipher(key)
+	gcm, err := transferCipher(passphrase, salt)
 	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("create cipher: %w", err)
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("create authenticated cipher: %w", err)
+		return nil, nil, nil, nil, err
 	}
 	nonce = make([]byte, gcm.NonceSize())
 	if _, err = rand.Read(nonce); err != nil {
@@ -74,14 +68,12 @@ func Encrypt(compressed []byte, passphrase, transferID string) (ciphertext, salt
 }
 
 func Decrypt(ciphertext, salt, nonce, mac []byte, passphrase, transferID string) ([]byte, error) {
-	key := pbkdf2.Key([]byte(passphrase), salt, PBKDF2Iterations, KeyLength, sha256.New)
-	block, err := aes.NewCipher(key)
+	gcm, err := transferCipher(passphrase, salt)
 	if err != nil {
-		return nil, fmt.Errorf("create cipher: %w", err)
+		return nil, err
 	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, fmt.Errorf("create authenticated cipher: %w", err)
+	if len(salt) != SaltLength || len(nonce) != gcm.NonceSize() || len(mac) != gcm.Overhead() {
+		return nil, errors.New("invalid encrypted transfer metadata")
 	}
 	sealed := append(append([]byte(nil), ciphertext...), mac...)
 	clear, err := gcm.Open(nil, nonce, sealed, []byte(fmt.Sprintf("regelmaessig.transfer:1:%s", transferID)))
@@ -89,4 +81,16 @@ func Decrypt(ciphertext, salt, nonce, mac []byte, passphrase, transferID string)
 		return nil, errors.New("transfer authentication failed")
 	}
 	return clear, nil
+}
+
+func transferCipher(passphrase string, salt []byte) (cipher.AEAD, error) {
+	key, err := pbkdf2.Key(sha256.New, passphrase, salt, PBKDF2Iterations, KeyLength)
+	if err != nil {
+		return nil, fmt.Errorf("derive transfer key: %w", err)
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, fmt.Errorf("create cipher: %w", err)
+	}
+	return cipher.NewGCM(block)
 }

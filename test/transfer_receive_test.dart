@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
@@ -15,6 +16,7 @@ import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
 import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
 import 'package:regelmaessig/views/transfer/transfer_result_view.dart';
 import 'package:regelmaessig/views/transfer/transfer_view.dart';
+
 import 'support/fake_mlqr_camera.dart';
 
 class _PreviewController extends CameraController {

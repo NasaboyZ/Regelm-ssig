@@ -81,30 +81,27 @@ void main() {
     );
   });
 
-  test(
-    'compressed payload is smaller than the JSON representation for repetitive data',
-    () async {
-      final repetitive = TrackingSnapshot(
-        days: {
-          for (var i = 0; i < 365; i++)
-            DateTime(2026, 1, 1).add(Duration(days: i)): DayEntry(
-              date: DateTime(2026, 1, 1).add(Duration(days: i)),
-              selections: const {
-                'symptoms': {'headache', 'fatigue'},
-              },
-              note: 'repetitive health note',
-            ),
-        },
-      );
-      final transfer = await codec.encodeEncryptedSnapshot(
-        repetitive,
-        passphrase: 'secret',
-        transferId: 'measure',
-        chunkSize: 2000,
-      );
-      expect(transfer.compressedLength, lessThan(transfer.jsonLength));
-    },
-  );
+  test('compressed payload is smaller than the JSON representation for repetitive data', () async {
+    final repetitive = TrackingSnapshot(
+      days: {
+        for (var i = 0; i < 365; i++)
+          DateTime(2026, 1, 1).add(Duration(days: i)): DayEntry(
+            date: DateTime(2026, 1, 1).add(Duration(days: i)),
+            selections: const {
+              'symptoms': {'headache', 'fatigue'},
+            },
+            note: 'repetitive health note',
+          ),
+      },
+    );
+    final transfer = await codec.encodeEncryptedSnapshot(
+      repetitive,
+      passphrase: 'secret',
+      transferId: 'measure',
+      chunkSize: 2000,
+    );
+    expect(transfer.compressedLength, lessThan(transfer.jsonLength));
+  });
 
   test('chunk metadata cannot be mixed between transfers', () async {
     final first = await codec.encodeEncryptedSnapshot(

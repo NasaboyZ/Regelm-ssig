@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'repositories/tracking_repository.dart';
 import 'theme/app_colors.dart';
@@ -38,10 +37,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        textTheme: _interTextTheme().apply(
-          bodyColor: AppColors.fontColor,
-          displayColor: AppColors.fontColor,
-        ),
+        fontFamily: 'Record Inter',
         dividerTheme: const DividerThemeData(
           color: Color(0xFFE8E6E8),
           thickness: 1,
@@ -61,27 +57,6 @@ class MyApp extends StatelessWidget {
         trackingRepository: trackingRepository,
         animateOnboarding: animateOnboarding,
       ),
-    );
-  }
-
-  static TextTheme _interTextTheme() {
-    final theme = GoogleFonts.interTextTheme();
-    return TextTheme(
-      displayLarge: theme.displayLarge,
-      displayMedium: theme.displayMedium,
-      displaySmall: theme.displaySmall,
-      headlineLarge: theme.headlineLarge,
-      headlineMedium: theme.headlineMedium,
-      headlineSmall: theme.headlineSmall,
-      titleLarge: theme.titleLarge,
-      titleMedium: theme.titleMedium,
-      titleSmall: theme.titleSmall,
-      bodyLarge: theme.bodyLarge,
-      bodyMedium: theme.bodyMedium,
-      bodySmall: theme.bodySmall,
-      labelLarge: theme.labelLarge,
-      labelMedium: theme.labelMedium,
-      labelSmall: theme.labelSmall,
     );
   }
 }

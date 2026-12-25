@@ -47,7 +47,7 @@ class _TransferSendViewState extends State<TransferSendView> {
 
   @override
   Widget build(BuildContext context) => widget._inFlow
-      ? _redesigned(context, viewModel.frameAt(_index).raster)
+      ? _redesigned(context, viewModel.codes[_index].displayRaster)
       : _classic(context);
 
   Widget _redesigned(BuildContext context, MlqrRgbRaster raster) => Scaffold(
@@ -214,7 +214,7 @@ class _TransferSendViewState extends State<TransferSendView> {
                 ],
                 const SizedBox(height: 24),
                 _CodeCard(
-                  raster: viewModel.frameAt(_index).raster,
+                  raster: viewModel.codes[_index].displayRaster,
                   label: '${_index + 1} / ${viewModel.codeCount}',
                 ),
                 const SizedBox(height: 24),
