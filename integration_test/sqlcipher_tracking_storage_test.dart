@@ -12,6 +12,14 @@ import 'package:path/path.dart' as p;
 import 'package:regelmaessig/main.dart' as app;
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/models/tracking_catalog.dart';
+import 'package:regelmaessig/models/mlqr_camera_frame.dart';
+import 'package:regelmaessig/models/transfer_result.dart';
+import 'package:regelmaessig/services/mlqr_transfer_service.dart';
+import 'package:regelmaessig/services/mlqr_decoder_service.dart';
+import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
+
+import '../test/support/fake_mlqr_camera.dart';
+
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/services/appointment_reminders.dart';
 import 'package:regelmaessig/services/debug_tracking_keys.dart';
@@ -411,11 +419,7 @@ void main() {
         expect(find.text('Eintrag gespeichert'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         await GetIt.instance.reset();
-        final reopened = SqlCipherTrackingStorage(
-          path: p.join(directory.path, 'regelmaessig_tracking_debug.db'),
-          keyProvider: DebugTrackingKeys.databaseKey,
-          dataKeyProvider: DebugTrackingKeys.dataKey,
-        );
+        final reopened = SqlCipherTrackingStorage.device();
         connections.add(reopened);
         final snapshot = await reopened.read();
         expect(snapshot.days[localDay(DateTime.now())]!.selections['mood'], {
@@ -427,6 +431,80 @@ void main() {
         await GetIt.instance.reset();
         await databaseFactory.setDatabasesPath(originalDirectory);
       }
+    },
+  );
+
+  testWidgets(
+    'upgraded installation keeps existing entries and a confirmed MLQR import after reopening',
+    (tester) async {
+      final originalDirectory = await getDatabasesPath();
+      await databaseFactory.setDatabasesPath(directory.path);
+      addTearDown(() => databaseFactory.setDatabasesPath(originalDirectory));
+      final previous = SqlCipherTrackingStorage(
+        path: p.join(directory.path, 'regelmaessig_tracking_debug.db'),
+        keyProvider: DebugTrackingKeys.databaseKey,
+        dataKeyProvider: DebugTrackingKeys.dataKey,
+      );
+      await previous.write(fixture());
+      await previous.close();
+      final device = SqlCipherTrackingStorage.device();
+      connections.add(device);
+      final repository = TrackingRepository(device);
+      await repository.load();
+      expect(repository.snapshot.toJson(), fixture().toJson());
+
+      final importedDay = DateTime(2026, 11, 1);
+      final incoming = TrackingSnapshot(
+        days: {importedDay: DayEntry(date: importedDay, note: 'QR-Test')},
+      );
+      final sequence = await MlqrTransferService()
+          .encodeUnencryptedSnapshotForDevelopment(
+            incoming,
+            transferId: 'device-import',
+          );
+      final decoded = sequence.codes
+          .map(
+            (code) => const MlqrDecoderService().decodeRaster(
+              code.raster,
+              opticalLayerCount: code.opticalLayerCount,
+            ),
+          )
+          .iterator;
+      final camera = FakeMlqrCamera();
+      final receiver = TransferReceiveViewModel(
+        source: camera,
+        repository: repository,
+        confirmImport: () async => true,
+        decode: (_) async => decoded.current,
+      );
+      addTearDown(receiver.dispose);
+      receiver.resume();
+      await tester.pumpAndSettle();
+      while (decoded.moveNext()) {
+        camera.onFrame!(
+          const MlqrCameraFrame(
+            width: 1,
+            height: 1,
+            format: MlqrCameraFormat.bgra8888,
+            planes: [],
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      for (
+        var attempts = 0;
+        receiver.result == null && attempts < 100;
+        attempts++
+      ) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(receiver.result, isA<TransferSucceeded>());
+      await device.close();
+      final reopened = SqlCipherTrackingStorage.device();
+      connections.add(reopened);
+      final persisted = await reopened.read();
+      expect(persisted.days[importedDay]?.note, 'QR-Test');
+      expect(persisted.days[day]?.toJson(), fixture().days[day]?.toJson());
     },
   );
 

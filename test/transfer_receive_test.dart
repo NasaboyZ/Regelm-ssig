@@ -322,7 +322,7 @@ void main() {
       expect(find.byType(TransferResultView), findsOneWidget);
       expect(find.text('Multi-Layer-QR gelesen'), findsOneWidget);
       expect(find.text('Übernommen'), findsNothing);
-      expect(find.text('Integritätsprüfung erfolgreich'), findsNothing);
+      expect(find.text('Alle Datenpakete empfangen'), findsNothing);
       await tester.ensureVisible(find.text('Übertragungsdetails ansehen'));
       await tester.tap(find.text('Übertragungsdetails ansehen'));
       await tester.pumpAndSettle();

@@ -16,10 +16,9 @@ import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
 import 'support/qr_test_raster.dart';
 
 void main() {
-  testWidgets('365 encrypted days survive the timed display and image decoder', (
+  testWidgets('365 days survive the timed display and image decoder', (
     tester,
   ) async {
-    const passphrase = 'Erfundene Passphrase für den lokalen Test';
     final demo = createCycleDemoData(DateTime(2026, 12, 31));
     final days = <DateTime, DayEntry>{};
     for (var i = 0; i < 365; i++) {
@@ -34,8 +33,7 @@ void main() {
     final sender = TrackingRepository(DemoTrackingStorage(year));
     addTearDown(sender.dispose);
     final model = (await tester.runAsync(
-      () =>
-          TransferSendViewModel.fromRepository(sender, passphrase: passphrase),
+      () => TransferSendViewModel.fromRepository(sender),
     ))!;
     final service = MlqrTransferService();
     if (const String.fromEnvironment('TRANSFER_ENGINE_LIBRARY').isNotEmpty) {
@@ -75,7 +73,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     final chunks = groups.expand((group) => group);
     expect(
-      chunks.every((c) => c.encrypted && c.total == sequence.chunkCount),
+      chunks.every((c) => !c.encrypted && c.total == sequence.chunkCount),
       isTrue,
     );
     expect(
@@ -90,25 +88,24 @@ void main() {
     expect(received.isComplete, isFalse);
     expect(received.missingIndexes, groups.first.map((c) => c.index));
     await expectLater(
-      service.payloadCodec.decodeSnapshot(
-        received.orderedChunks,
-        passphrase: passphrase,
-      ),
+      service.payloadCodec.decodeSnapshot(received.orderedChunks),
       throwsA(isA<TransferPayloadException>()),
     );
     received.acceptAll(groups.first);
     expect(received.isComplete, isTrue);
     final restored = (await tester.runAsync(
-      () => service.payloadCodec.decodeSnapshot(
-        received.orderedChunks,
-        passphrase: passphrase,
-      ),
+      () => service.payloadCodec.decodeSnapshot(received.orderedChunks),
     ))!;
     if (service.payloadCodec is GoTransferCodec) {
+      const passphrase = 'Erfundene Passphrase für den lokalen Test';
       final dart = TrackingSnapshotTransferCodec();
+      final goPackage = await service.payloadCodec.encodeEncryptedSnapshot(
+        year,
+        passphrase: passphrase,
+        transferId: 'go-to-dart',
+      );
       final decodedInDart = (await tester.runAsync(
-        () =>
-            dart.decodeSnapshot(received.orderedChunks, passphrase: passphrase),
+        () => dart.decodeSnapshot(goPackage.chunks, passphrase: passphrase),
       ))!;
       expect(decodedInDart.toJson(), year.toJson());
       final dartPackage = (await tester.runAsync(

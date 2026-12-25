@@ -40,15 +40,27 @@ void main() {
           ),
         },
       );
+      final transfer = MlqrTransferService();
       final sequence = (await tester.runAsync(
-        () => MlqrTransferService().encodeEncryptedSnapshot(
+        () => transfer.encodeUnencryptedSnapshotForDevelopment(
           sourceSnapshot,
           transferId: 'integration-transfer',
-          passphrase: 'local test passphrase',
           chunkSize: 5,
         ),
       ))!;
+      final protectedSequence = (await tester.runAsync(
+        () => transfer.encodeEncryptedSnapshot(
+          sourceSnapshot,
+          transferId: 'protected-transfer',
+          passphrase: 'local test passphrase',
+        ),
+      ))!;
       final decoder = const MlqrDecoderService();
+      final protectedCode = protectedSequence.codes.first;
+      final protectedFrame = decoder.decodeRaster(
+        protectedCode.raster,
+        opticalLayerCount: protectedCode.opticalLayerCount,
+      );
       final decoded = [
         for (final code in sequence.codes)
           decoder.decodeRaster(
@@ -60,6 +72,7 @@ void main() {
       final repository = TrackingRepository(storage);
       final camera = FakeMlqrCamera();
       var index = 0;
+      var frames = [protectedFrame];
       bool? imported;
       await tester.pumpWidget(
         MaterialApp(
@@ -71,16 +84,12 @@ void main() {
                     MaterialPageRoute(
                       builder: (_) => TransferFlowView(
                         repository: repository,
-                        receiver: (passphrase, confirm) =>
-                            TransferReceiveViewModel(
-                              source: camera,
-                              passphrase: passphrase,
-                              repository: repository,
-                              confirmImport: confirm,
-                              decode: (_) async => index < decoded.length
-                                  ? decoded[index++]
-                                  : null,
-                            ),
+                        receiver: (confirm) => TransferReceiveViewModel(
+                          source: camera,
+                          repository: repository,
+                          confirmImport: confirm,
+                          decode: (_) async => frames[index++],
+                        ),
                       ),
                     ),
                   );
@@ -106,8 +115,7 @@ void main() {
       await tap('Weiter');
       expect(camera.starts, 0);
       await tap('Daten empfangen');
-      await tester.enterText(find.byType(TextField), 'local test passphrase');
-      await tap('Fortfahren');
+      expect(find.byType(TextField), findsNothing);
       expect(camera.starts, 1);
       expect(find.byType(TransferReceiveView), findsOneWidget);
       expect(find.text('Daten senden'), findsNothing);
@@ -116,13 +124,11 @@ void main() {
       expect(find.text('Was möchtest du tun?'), findsOneWidget);
       expect(camera.stops, 2);
       await tap('Daten empfangen');
-      await tester.enterText(find.byType(TextField), 'wrong passphrase');
-      await tap('Fortfahren');
       expect(camera.starts, 2);
 
       Future<void> scanSequenceUntil(String label) async {
         index = 0;
-        for (final _ in decoded) {
+        for (final _ in frames) {
           camera.onFrame!(
             MlqrCameraFrame(
               width: 1,
@@ -144,9 +150,10 @@ void main() {
 
       await scanSequenceUntil('Erneut versuchen');
       expect(repository.snapshot.days, isEmpty);
+      frames = decoded;
       await tap('Erneut versuchen');
-      await tester.enterText(find.byType(TextField), 'local test passphrase');
-      await tap('Fortfahren');
+      expect(find.byType(TextField), findsNothing);
+      expect(camera.starts, 3);
       await scanSequenceUntil('Code erkannt');
       expect(find.text('Code erkannt'), findsOneWidget);
       expect(repository.snapshot.days, isEmpty);

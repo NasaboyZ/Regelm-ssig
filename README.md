@@ -33,18 +33,18 @@ die gebündelten Daten sind ein attraktives Angriffsziel. Werden sie nur lokal
 gespeichert, behält man die volle Kontrolle, doch der Umzug auf ein neues Gerät
 wird umständlich.
 
-Diese App verbindet beide Vorteile. Die Daten bleiben jederzeit lokal und
-verschlüsselt, und trotzdem lassen sie sich einfach auf ein neues Gerät
-übertragen, ohne dass sie je einen Server oder eine Cloud berühren.
+Die App speichert die Daten lokal verschlüsselt. Beim Gerätewechsel überträgt
+sie die Daten direkt über QR-Codes, ohne Server oder Cloud.
 
 ## Entwicklung: verschlüsselte Tageserfassung
 
-Der normale Entwicklungsstart speichert Tageserfassungen in einer verschlüsselten
-SQLCipher-Datenbank mit zusätzlich AES-256-GCM-verschlüsselten Datensätzen.
-Bis zur produktiven Schlüsselverwaltung sind dafür zwei öffentliche Testschlüssel
-hinterlegt; ausschliesslich erfundene Testdaten verwenden.
-Startbefehle, Datenbankkontrolle und Tests stehen in der
-[Anleitung zur SQLCipher-Speicherung](docs/entwicklung/sqlcipher_speicherung.md).
+Tageserfassung und QR-Import speichern in derselben lokalen SQLCipher-Datenbank.
+Beim ersten Start erzeugt die App zwei zufällige Schlüssel für die Datenbank und
+ihre AES-256-GCM-verschlüsselten Datensätze. Auf dem iPhone liegen sie im
+Schlüsselbund. Beim Anlegen der Datenbank übernimmt die App vorhandene Einträge
+aus der früheren SQLCipher-Testdatenbank. Die Quelldatei bleibt auf dem Gerät.
+Die öffentlichen Testschlüssel gelten weiterhin für die
+[separaten Laborprüfungen](docs/entwicklung/sqlcipher_speicherung.md).
 
 ## Lokal starten
 
@@ -73,9 +73,9 @@ einsetzen. Für den lokalen macOS-Start `-d macos` verwenden.
 ## Transfer prüfen
 
 Im Menü „Datenübertragung“ auf einem Gerät „Daten senden“ und auf dem
-anderen „Daten empfangen“ wählen. Auf beiden Geräten dieselbe geheime
-Passphrase eingeben. Der Sender zeigt eine wiederkehrende Folge farbiger
-QR-Codes. Das zweite Gerät übernimmt die entschlüsselten Daten nach
+anderen „Daten empfangen“ wählen. Der Sender zeigt eine wiederkehrende Folge
+farbiger QR-Codes, die die Daten unverschlüsselt enthalten.
+Das zweite Gerät übernimmt die Daten nach
 vollständigem Empfang und Bestätigung. Für die lokale Datenbank des
 Entwicklungsbuilds gelten die oben beschriebenen öffentlichen Testschlüssel.
 
@@ -113,8 +113,7 @@ Zusätzliche Bildentwürfe können lokal unter `assets/screens/` liegen.
 Codemagic baut das Flutter-App-Bundle mit `codemagic.yaml`. Vor dem ersten
 Store-Build müssen die registrierte Play-Paket-ID in Gradle und Codemagic,
 die Keystore-Referenz und die Gruppe `google_play` mit dem Servicekonto
-zum Play-Projekt passen. Die lokale Datenbank des Releasebuilds benötigt
-vor einer Veröffentlichung eine produktive Schlüsselverwaltung.
+zum Play-Projekt passen.
 [Android-Signierung in Codemagic](https://docs.codemagic.io/yaml-code-signing/signing-android/)
 
 ## Open Source

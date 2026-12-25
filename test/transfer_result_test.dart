@@ -60,16 +60,14 @@ void main() {
       categories.clear();
       expect(success.categories, [TransferDataCategory.appointments]);
       expect(success.codeSummary, '2 von 2 Codes empfangen');
+      expect(success.verificationLabel, 'Alle Datenpakete empfangen');
       for (final reason in TransferFailureReason.values) {
         final failure = TransferResultViewModel(
           result: TransferFailed(reason: reason),
         );
         expect(failure.succeeded, isFalse);
         expect(failure.dataSummary, 'Keine Daten gespeichert');
-        expect(
-          failure.verificationLabel,
-          isNot('Integritätsprüfung erfolgreich'),
-        );
+        expect(failure.verificationLabel, isNot(success.verificationLabel));
         expect(failure.description, isNotEmpty);
       }
       expect(sample(false).codeSummary, '9 von 12 Paketen empfangen');
@@ -116,7 +114,7 @@ void main() {
         expect(find.byType(BackButton), findsNothing);
         expect(find.byIcon(Icons.help_outline), findsNothing);
         if (!success) {
-          expect(find.text('Integritätsprüfung erfolgreich'), findsNothing);
+          expect(find.text('Alle Datenpakete empfangen'), findsNothing);
         }
         final details = find.text('Übertragungsdetails ansehen');
         await tester.ensureVisible(details);

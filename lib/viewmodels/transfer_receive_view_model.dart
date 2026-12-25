@@ -36,14 +36,12 @@ class TransferReceiveViewModel extends ChangeNotifier {
     Future<MlqrDecoded?> Function(MlqrCameraFrame)? decode,
     this._repository,
     this.confirmImport,
-    this.passphrase,
     MlqrTransferService? transfer,
     this.scanTimeout = const Duration(hours: 45),
   }) : _source = source ?? DeviceMlqrCameraSource(),
        _decode = decode ?? decodeCameraFrame,
        _transfer = transfer ?? MlqrTransferService();
 
-  final String? passphrase;
   final MlqrCameraSource _source;
   final Future<MlqrDecoded?> Function(MlqrCameraFrame) _decode;
   final TrackingRepository? _repository;
@@ -174,8 +172,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
         for (final packet in decoded.packets) TransferChunk.fromBytes(packet),
       ];
       if (parsed.isEmpty) return;
-      final first = parsed.first;
-      if (!first.encrypted || passphrase == null) {
+      if (parsed.any((chunk) => chunk.encrypted)) {
         _finish(
           TransferFailed(reason: TransferFailureReason.verificationFailed),
           epoch,
@@ -194,7 +191,6 @@ class TransferReceiveViewModel extends ChangeNotifier {
       _stop();
       final incoming = await _transfer.payloadCodec.decodeSnapshot(
         _chunks.orderedChunks,
-        passphrase: passphrase,
       );
       if (_disposed || epoch != _epoch) return;
       if (confirmImport case final confirm?) {

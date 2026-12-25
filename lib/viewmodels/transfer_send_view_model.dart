@@ -9,15 +9,14 @@ import '../services/mlqr_transfer_service.dart';
 /// Preview model or a sequence of real transfer images.
 class TransferSendViewModel {
   static Future<TransferSendViewModel> fromRepository(
-    TrackingRepository repository, {
-    required String passphrase,
-  }) async {
+    TrackingRepository repository,
+  ) async {
     await repository.load();
-    final sequence = await MlqrTransferService().encodeEncryptedSnapshot(
-      repository.snapshot,
-      passphrase: passphrase,
-      transferId: 'transfer-${DateTime.now().microsecondsSinceEpoch}',
-    );
+    final sequence = await MlqrTransferService()
+        .encodeUnencryptedSnapshotForDevelopment(
+          repository.snapshot,
+          transferId: 'transfer-${DateTime.now().microsecondsSinceEpoch}',
+        );
     return TransferSendViewModel.sequence(sequence);
   }
 

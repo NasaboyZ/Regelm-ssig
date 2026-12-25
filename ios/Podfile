@@ -42,6 +42,10 @@ post_install do |installer|
     # Erzwingt iOS 15.0 für alle installierten Pod-Abhängigkeiten
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      if target.name == 'sqflite_sqlcipher'
+        # Der separate Modulprüfer kann die Flutter-Header dieses Pods nicht auflösen.
+        config.build_settings['ENABLE_MODULE_VERIFIER[sdk=iphonesimulator*]'] = 'NO'
+      end
     end
 
     next unless target.name == 'SQLCipher'

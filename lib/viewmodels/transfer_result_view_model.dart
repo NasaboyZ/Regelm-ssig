@@ -29,8 +29,8 @@ class TransferResultViewModel {
       'Die QR-Codes konnten nicht zuverlässig gelesen werden. '
           'Bitte halte beide Geräte ruhig und versuche es erneut.',
     TransferFailed(reason: TransferFailureReason.verificationFailed) =>
-      'Die empfangenen Daten konnten nicht sicher geprüft oder entschlüsselt '
-          'werden. Prüfe deine Passphrase und versuche es erneut.',
+      'Die empfangenen Daten konnten nicht geprüft werden. '
+          'Starte die Übertragung auf beiden Geräten erneut.',
     TransferFailed(reason: TransferFailureReason.importFailed) =>
       'Die empfangenen Daten konnten auf diesem Gerät nicht gespeichert werden. '
           'Bitte versuche es erneut.',
@@ -47,7 +47,7 @@ class TransferResultViewModel {
 
   String get verificationLabel => switch (result) {
     TransferCodeRead() => 'Alle Nutzdatenebenen dekodiert',
-    TransferSucceeded() => 'Integritätsprüfung erfolgreich',
+    TransferSucceeded() => 'Alle Datenpakete empfangen',
     TransferFailed(reason: TransferFailureReason.verificationFailed) =>
       'Datenprüfung nicht erfolgreich',
     TransferFailed(reason: TransferFailureReason.importFailed) =>

@@ -111,10 +111,6 @@ void main() {
     expect(find.byType(TransferReceiveView), findsNothing);
 
     await tester.tap(find.text('Daten senden'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'test passphrase');
-    await tester.pump();
-    await tester.tap(find.text('Fortfahren'));
     await tester.pumpAndSettle(
       const Duration(milliseconds: 100),
       EnginePhase.sendSemanticsUpdate,
@@ -123,7 +119,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Daten empfangen'), findsNothing);
     expect(find.text('Dein QR-Code'), findsNothing);
-    expect(find.textContaining('Übertragung ohne Passphrase'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
     expect(
       find
           .text(
@@ -158,10 +154,7 @@ void main() {
     expect(find.text('Was möchtest du tun?'), findsOneWidget);
     await tester.tap(find.text('Daten senden'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'test passphrase');
-    await tester.pump();
-    await tester.tap(find.text('Fortfahren'));
-    await tester.pumpAndSettle();
+    expect(raster, findsOneWidget);
     await tester.tap(backToRoles);
     await tester.pumpAndSettle();
     expect(find.text('Was möchtest du tun?'), findsOneWidget);

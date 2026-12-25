@@ -10,7 +10,6 @@ import '../../repositories/tracking_repository.dart';
 import 'transfer_receive_view.dart';
 import '../../widgets/transfer/transfer_illustration.dart';
 import 'transfer_send_view.dart';
-import 'transfer_passphrase_dialog.dart';
 import 'transfer_result_view.dart';
 
 class TransferView extends StatelessWidget {
@@ -35,12 +34,7 @@ class TransferView extends StatelessWidget {
       );
       return;
     }
-    final passphrase = await requestTransferPassphrase(context);
-    if (passphrase == null || !context.mounted) return;
-    final viewModel = await TransferSendViewModel.fromRepository(
-      repository,
-      passphrase: passphrase,
-    );
+    final viewModel = await TransferSendViewModel.fromRepository(repository);
     if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -52,22 +46,12 @@ class TransferView extends StatelessWidget {
   Future<void> _openReceive(BuildContext context) async {
     while (true) {
       if (!context.mounted) return;
-      final passphrase = trackingRepository == null
-          ? null
-          : await requestTransferPassphrase(context);
-      if (!context.mounted ||
-          (trackingRepository != null && passphrase == null)) {
-        return;
-      }
       final result = await Navigator.of(context).push<TransferResult>(
         MaterialPageRoute(
           builder: (_) => TransferReceiveView(
             viewModel:
                 receiveViewModelFactory?.call() ??
-                TransferReceiveViewModel(
-                  repository: trackingRepository,
-                  passphrase: passphrase,
-                ),
+                TransferReceiveViewModel(repository: trackingRepository),
           ),
         ),
       );
@@ -183,8 +167,7 @@ class TransferView extends StatelessWidget {
               text:
                   '1. Wähle auf deinem bisherigen Gerät „Von diesem Gerät senden“.\n\n'
                   '2. Wähle auf deinem neuen Gerät „Auf diesem Gerät empfangen“.\n\n'
-                  '3. Scanne mit dem neuen Gerät die QR-Codes auf dem bisherigen Gerät.\n\n'
-                  'Gib für den Datentransfer auf beiden Geräten dieselbe Passphrase ein.',
+                  '3. Scanne mit dem neuen Gerät die QR-Codes auf dem bisherigen Gerät.',
             ),
             const Divider(height: 1),
             const _TransferExplanation(
@@ -192,7 +175,9 @@ class TransferView extends StatelessWidget {
               icon: Icons.shield_outlined,
               color: Color(0xFF857995),
               background: Color(0xFFEDE8F1),
-              text: 'Gespeicherte Zyklusdaten werden vor der QR-Ausgabe mit deiner Transfer-Passphrase verschlüsselt.',
+              text:
+                  'Die App speichert deine Daten lokal verschlüsselt. '
+                  'Die QR-Codes enthalten die Daten unverschlüsselt.',
             ),
             const Divider(height: 1),
             const SizedBox(height: 24),
