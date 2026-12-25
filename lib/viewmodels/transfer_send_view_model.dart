@@ -1,6 +1,8 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+
+import '../models/day_entry.dart';
 import '../models/mlqr_code.dart';
 import '../repositories/tracking_repository.dart';
 import '../services/mlqr_encoder_service.dart';
@@ -9,14 +11,11 @@ import '../services/mlqr_transfer_service.dart';
 /// Preview model or a sequence of real transfer images.
 class TransferSendViewModel {
   static Future<TransferSendViewModel> fromRepository(
-    TrackingRepository repository,
-  ) async {
+    TrackingRepository repository, {
+    required String passphrase,
+  }) async {
     await repository.load();
-    final sequence = await MlqrTransferService()
-        .encodeUnencryptedSnapshotForDevelopment(
-          repository.snapshot,
-          transferId: 'transfer-${DateTime.now().microsecondsSinceEpoch}',
-        );
+    final sequence = await compute(_prepare, (repository.snapshot, passphrase));
     return TransferSendViewModel.sequence(sequence);
   }
 
@@ -64,3 +63,10 @@ class TransferSendViewModel {
   int get maxPayloadLayersPerCode =>
       transferSequence?.maxPayloadLayersPerCode ?? code.payloadCount;
 }
+
+Future<MlqrTransferSequence> _prepare((TrackingSnapshot, String) input) =>
+    MlqrTransferService().encodeEncryptedSnapshot(
+      input.$1,
+      passphrase: input.$2,
+      transferId: 'transfer-${DateTime.now().microsecondsSinceEpoch}',
+    );

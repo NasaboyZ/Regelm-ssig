@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 
+import '../models/day_entry.dart';
 import '../models/mlqr_camera_frame.dart';
 import '../models/mlqr_decoded.dart';
 import '../models/transfer_result.dart';
@@ -36,17 +37,16 @@ class TransferReceiveViewModel extends ChangeNotifier {
     Future<MlqrDecoded?> Function(MlqrCameraFrame)? decode,
     this._repository,
     this.confirmImport,
-    MlqrTransferService? transfer,
+    this.requestPassphrase,
     this.scanTimeout = const Duration(hours: 45),
   }) : _source = source ?? DeviceMlqrCameraSource(),
-       _decode = decode ?? decodeCameraFrame,
-       _transfer = transfer ?? MlqrTransferService();
+       _decode = decode ?? decodeCameraFrame;
 
   final MlqrCameraSource _source;
   final Future<MlqrDecoded?> Function(MlqrCameraFrame) _decode;
   final TrackingRepository? _repository;
   final Future<bool> Function()? confirmImport;
-  final MlqrTransferService _transfer;
+  final Future<String?> Function()? requestPassphrase;
   final Duration scanTimeout;
   Future<void> _operations = Future.value();
   Timer? _timer;
@@ -172,7 +172,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
         for (final packet in decoded.packets) TransferChunk.fromBytes(packet),
       ];
       if (parsed.isEmpty) return;
-      if (parsed.any((chunk) => chunk.encrypted)) {
+      if (parsed.any((chunk) => !chunk.encrypted)) {
         _finish(
           TransferFailed(reason: TransferFailureReason.verificationFailed),
           epoch,
@@ -189,9 +189,18 @@ class TransferReceiveViewModel extends ChangeNotifier {
       _importing = true;
       _timer?.cancel();
       _stop();
-      final incoming = await _transfer.payloadCodec.decodeSnapshot(
-        _chunks.orderedChunks,
-      );
+      final phrase = await requestPassphrase?.call();
+      if (_disposed || epoch != _epoch) return;
+      if (phrase == null) {
+        _sessionStarted = false;
+        _importing = false;
+        resume();
+        return;
+      }
+      final incoming = await compute(_decrypt, (
+        _chunks.orderedChunks.toList(),
+        phrase,
+      ));
       if (_disposed || epoch != _epoch) return;
       if (confirmImport case final confirm?) {
         final accepted = await confirm();
@@ -207,7 +216,7 @@ class TransferReceiveViewModel extends ChangeNotifier {
       try {
         await repository.load();
         if (_disposed || epoch != _epoch) return;
-        final merged = _transfer.mergeIncomingSnapshot(
+        final merged = MlqrTransferService().mergeIncomingSnapshot(
           repository.snapshot,
           incoming,
         );
@@ -290,3 +299,9 @@ class TransferReceiveViewModel extends ChangeNotifier {
     super.dispose();
   }
 }
+
+Future<TrackingSnapshot> _decrypt((List<TransferChunk>, String) input) =>
+    MlqrTransferService().payloadCodec.decodeSnapshot(
+      input.$1,
+      passphrase: input.$2,
+    );

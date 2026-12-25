@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/mlqr_code.dart';
-import '../services/mlqr_encoder_service.dart';
-import '../viewmodels/mlqr_demo_view_model.dart';
-import '../widgets/transfer/mlqr_raster_view.dart';
+import 'package:regelmaessig/models/mlqr_code.dart';
+import 'package:regelmaessig/services/mlqr_encoder_service.dart';
+
+import 'mlqr_demo_view_model.dart';
+
+import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
 
 class MlqrDemoApp extends StatelessWidget {
   const MlqrDemoApp({super.key});

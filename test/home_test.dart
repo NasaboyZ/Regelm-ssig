@@ -1,18 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/viewmodels/startup_view_model.dart';
 import 'package:regelmaessig/widgets/cycle/cycle_calendar.dart';
 
+import 'support/memory_tracking_storage.dart';
+
 void main() {
   testWidgets('Home shows the design without gear or preview badge', (
     tester,
   ) async {
     final repository = TrackingRepository(
-      DemoTrackingStorage(TrackingSnapshot()),
+      MemoryTrackingStorage(TrackingSnapshot()),
     );
     addTearDown(repository.dispose);
     tester.view.physicalSize = const Size(430, 932);
@@ -63,7 +64,7 @@ void main() {
   });
   testWidgets('Home fits narrow screens and enlarged text', (tester) async {
     final repository = TrackingRepository(
-      DemoTrackingStorage(TrackingSnapshot()),
+      MemoryTrackingStorage(TrackingSnapshot()),
     );
     addTearDown(repository.dispose);
     tester.view.physicalSize = const Size(360, 900);

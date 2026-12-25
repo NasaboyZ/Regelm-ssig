@@ -29,10 +29,12 @@ final class GoNativeLibrary {
     } else if (Platform.isIOS) {
       yield 'regelmaessig_transfer.framework/regelmaessig_transfer';
       yield 'libregelmaessig_transfer.dylib';
-    } else if (Platform.isMacOS) {
+    } else if (Platform.isMacOS || Platform.isLinux) {
       const hostLibrary = String.fromEnvironment('TRANSFER_ENGINE_LIBRARY');
       if (hostLibrary.isNotEmpty) yield hostLibrary;
-      yield 'libregelmaessig_transfer.dylib';
+      yield Platform.isMacOS
+          ? 'libregelmaessig_transfer.dylib'
+          : 'libregelmaessig_transfer.so';
     }
   }
 }

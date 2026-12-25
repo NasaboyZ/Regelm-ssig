@@ -1,9 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/appointment_reminders.dart';
 import '../../repositories/tracking_repository.dart';
 
 class SettingsView extends StatelessWidget {
-  const SettingsView({super.key, required this.trackingRepository});
+  const SettingsView({
+    super.key,
+    required this.trackingRepository,
+    this.reminders,
+  });
+  final AppointmentReminders? reminders;
 
   final TrackingRepository trackingRepository;
 
@@ -32,9 +38,10 @@ class SettingsView extends StatelessWidget {
 
     try {
       await trackingRepository.clear();
+      final warning = await reminders?.synchronize(trackingRepository.snapshot);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Alle Daten wurden gelöscht.')),
+        SnackBar(content: Text(warning ?? 'Alle Daten wurden gelöscht.')),
       );
     } catch (_) {
       if (!context.mounted) return;
@@ -57,6 +64,20 @@ class SettingsView extends StatelessWidget {
         style: Theme.of(context).textTheme.bodyLarge,
       ),
       const SizedBox(height: 28),
+      const ExpansionTile(
+        title: Text('Datenschutz'),
+        childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          Text(
+            'Deine Zyklusdaten, Notizen und Termine werden auf diesem Gerät verschlüsselt gespeichert. '
+            'Wenn du Daten überträgst, zeigt dein Gerät verschlüsselte QR-Codes. Das andere Gerät benötigt deine Passphrase. '
+            'Zum Scannen verarbeitet die App Kamerabilder auf dem Empfangsgerät. '
+            'Erinnerungen erscheinen auf Wunsch als lokale Benachrichtigung. '
+            'Mit „Alle Daten löschen“ entfernst du deine Einträge auf diesem Gerät. '
+            'Bereits übertragene Einträge kannst du auf dem jeweiligen Empfangsgerät löschen.',
+          ),
+        ],
+      ),
       Card(
         child: ListTile(
           leading: const Icon(Icons.delete_sweep_outlined),

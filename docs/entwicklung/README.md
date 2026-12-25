@@ -46,7 +46,7 @@ Hier stehen die Anleitungen zum Starten, Prüfen und Anschauen der App-Daten.
   Grafiken: [Erfolgsfall](diagramme/speichern-erfolg.svg) und
   [Fehlerfall](diagramme/speichern-fehler.svg).
   Beide Dokumente ordnen Prüffragen vorhandenen Tests und historischen Belegen zu.
-- [Ein Jahr Zyklus-Dummy-Daten](zyklus_demo.md): Demo im Simulator starten,
+- [Ein Jahr Zyklus-Dummy-Daten](zyklus_testdaten.md): synthetische Daten testen,
   erwartete Rechenergebnisse und MVVM-Tests.
 - [Verschlüsselungsprüfung vom 02.10.2026](../erkenntnisse/004_verschluesselungspruefung.md):
   echte Flutter-Datei, unabhängige Entschlüsselungsversuche, sqlmap-Labor und Rohbelege.
