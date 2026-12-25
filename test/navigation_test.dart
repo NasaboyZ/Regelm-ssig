@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/dependencies.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
@@ -11,10 +10,12 @@ import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
 import 'package:regelmaessig/widgets/bottom_navigation_bar.dart';
 import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
 
+import 'support/memory_tracking_storage.dart';
+
 void main() {
   setUp(() {
     configureDependencies(
-      trackingStorage: DemoTrackingStorage(TrackingSnapshot()),
+      trackingStorage: MemoryTrackingStorage(TrackingSnapshot()),
     );
   });
   tearDown(() => GetIt.instance.reset());
@@ -111,6 +112,20 @@ void main() {
     expect(find.byType(TransferReceiveView), findsNothing);
 
     await tester.tap(find.text('Daten senden'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Navigation test fixture');
+    await tester.pump();
+    await tester.tap(find.text('Bestätigen'));
+    for (
+      var i = 0;
+      i < 100 && find.byType(MlqrRasterView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+    }
     await tester.pumpAndSettle(
       const Duration(milliseconds: 100),
       EnginePhase.sendSemanticsUpdate,
@@ -153,6 +168,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Was möchtest du tun?'), findsOneWidget);
     await tester.tap(find.text('Daten senden'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Navigation test fixture');
+    await tester.pump();
+    await tester.tap(find.text('Bestätigen'));
+    for (
+      var i = 0;
+      i < 100 && find.byType(MlqrRasterView).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+    }
     await tester.pumpAndSettle();
     expect(raster, findsOneWidget);
     await tester.tap(backToRoles);

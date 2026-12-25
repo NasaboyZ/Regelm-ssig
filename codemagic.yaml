@@ -1,32 +1,82 @@
+definitions:
+  scripts:
+    - &checks
+      name: Flutter and Go release checks
+      script: |
+        set -euo pipefail
+        flutter --version
+        flutter pub get --enforce-lockfile
+        dart format --output=none --set-exit-if-changed .
+        flutter analyze --no-pub
+        flutter test --no-pub
+        cd native/transferengine
+        go version
+        test -z "$(gofmt -l .)"
+        go mod verify
+        go vet ./...
+        go test ./...
+        go test -race ./...
+        bash scripts/build_native.sh host "$CM_BUILD_DIR/build/native-host"
+        cd "$CM_BUILD_DIR"
+        flutter test --no-pub --dart-define=TRANSFER_ENGINE_LIBRARY="$PWD/build/native-host/libregelmaessig_transfer.so" test/year_transfer_test.dart
+    - &device
+      name: Android integration, signed builds and offline launch
+      script: |
+        set -euo pipefail
+        export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+        sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "emulator" "system-images;android-36;google_apis;x86_64"
+        echo no | avdmanager create avd -f -n releasecheck -k "system-images;android-36;google_apis;x86_64"
+        emulator -port 5554 -avd releasecheck -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > /tmp/release-emulator.log 2>&1 &
+        trap 'adb -s emulator-5554 emu kill || true' EXIT
+        timeout 300 adb -s emulator-5554 wait-for-device
+        timeout 300 bash -c 'until adb -s emulator-5554 shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+        flutter test --no-pub -d emulator-5554 integration_test/sqlcipher_tracking_storage_test.dart
+        flutter test --no-pub -d emulator-5554 integration_test/record_rive_test.dart
+        bash tool/build_play_release.sh
+        # The emulator is disposable. Replace its debug build with the signed APK.
+        if adb shell pm list packages ch.regelmaessig.app | tr -d '\r' | grep -Fxq package:ch.regelmaessig.app; then
+          adb uninstall ch.regelmaessig.app
+        fi
+        adb install build/app/outputs/flutter-apk/app-release.apk
+        adb shell svc wifi disable
+        adb shell svc data disable
+        for start in 1 2; do
+          adb shell am force-stop ch.regelmaessig.app
+          adb shell am start -W -n ch.regelmaessig.app/.MainActivity
+          sleep 5
+          adb shell pidof ch.regelmaessig.app
+        done
+        adb shell input keyevent KEYCODE_HOME
+        adb shell am start -W -n ch.regelmaessig.app/.MainActivity
+        adb shell pidof ch.regelmaessig.app
 workflows:
-  native-android:
-    name: Flutter Android
+  android-bundle:
+    name: Signed Android bundle for first upload
+    instance_type: linux_x2
     max_build_duration: 120
-    instance_type: mac_mini_m2
-    environment:
+    environment: &environment
       flutter: 3.50.1
       java: 21
       android_signing:
-        - keystore_reference
+        - regelmaessig_upload
+      vars:
+        GOTOOLCHAIN: go1.27.3
+    scripts: &scripts
+      - *checks
+      - *device
+    artifacts: &artifacts
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/flutter-apk/app-release.apk
+  native-android:
+    name: Google Play internal draft
+    instance_type: linux_x2
+    max_build_duration: 120
+    environment:
+      <<: *environment
       groups:
         - google_play
-      vars:
-        PACKAGE_NAME: "com.example.regelmaessig"
-    scripts:
-      - name: Resolve Flutter dependencies
-        script: flutter pub get --enforce-lockfile
-      - name: Build Android release
-        script: |
-          set -eu
-          : "${CM_KEYSTORE_PATH:?Missing Android signing identity}"
-          latest=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME")
-          number=$BUILD_NUMBER
-          if [ -n "$latest" ] && [ "$number" -le "$latest" ]; then
-            number=$((latest + 1))
-          fi
-          flutter build appbundle --release --build-number="$number"
-    artifacts:
-      - build/app/outputs/bundle/release/*.aab
+    scripts: *scripts
+    artifacts: *artifacts
     publishing:
       google_play:
         credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS

@@ -67,3 +67,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
+*service-account*.json

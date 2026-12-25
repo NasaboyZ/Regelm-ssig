@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
@@ -10,6 +9,8 @@ import 'package:regelmaessig/viewmodels/startup_view_model.dart';
 import 'package:regelmaessig/views/main_view.dart';
 import 'package:regelmaessig/views/startup_artboard.dart';
 import 'package:rive/rive.dart' as rive;
+
+import 'support/memory_tracking_storage.dart';
 
 void main() {
   testWidgets('Animated startup shows the splash while Rive loads', (
@@ -38,7 +39,7 @@ void main() {
     tester,
   ) async {
     final repository = TrackingRepository(
-      DemoTrackingStorage(TrackingSnapshot()),
+      MemoryTrackingStorage(TrackingSnapshot()),
     );
     addTearDown(repository.dispose);
     const splash = ValueKey('startup-splash');

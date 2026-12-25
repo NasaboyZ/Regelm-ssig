@@ -1,22 +1,8 @@
-# Ein Jahr Zyklusdaten im Simulator
+# Ein Jahr synthetische Zyklusdaten
 
-```sh
-flutter run -t lib/main_cycle_demo.dart
-```
+`flutter test test/cycle_fixture_test.dart test/year_transfer_test.dart`
 
-Nach dem Onboarding zeigt die App 365 Tage erfundene Beobachtungen bis zum
-Startdatum. Der Kalender enthält 13 Perioden mit jeweils 4–6 Blutungstagen,
-3 Schmierblutungen mit jeweils 2 Tagen und Tageserfassungen für Stimmung,
-Symptome, Notizen, Temperatur und Gewicht. Manche Tage bleiben bewusst leer.
-Das Banner «ZYKLUS-DEMO» kennzeichnet diesen Start.
-
-Die Daten liegen im Arbeitsspeicher. Änderungen funktionieren über die normalen
-Views, ViewModels und das Repository. Ein vollständiger Neustart oder Hot Restart
-setzt die Demo zurück und richtet sie wieder am heutigen Datum aus.
-Die normale SQLCipher-Datenbank wird dabei nicht geöffnet oder überschrieben.
-Zum normalen Start zurückkehren: `flutter run -t lib/main.dart`.
-
-## Erwartete Ergebnisse direkt nach dem Start
+## Erwartete Ergebnisse für die Testdaten
 
 Die zwölf abgeschlossenen Zykluslängen sind chronologisch:
 `26, 28, 30, 27, 29, 28, 26, 30, 27, 29, 28, 31` Tage.
@@ -34,7 +20,7 @@ Der Median ist 28,5, gerundet **29 Tage**.
 | Historische Spanne | heute +7 bis +12 Tage |
 | Prognose | persönlich, Zustimmung in den Dummy-Daten gesetzt |
 
-Beispiel beim Start am **03.10.2026**: Tagesdaten ab 04.10.2025, erster
+Beispiel mit Referenzdatum **03.10.2026**: Tagesdaten ab 04.10.2025, erster
 Periodenbeginn 10.10.2025, letzter Beginn 14.09.2026, nächste Schätzung 13.10.2026,
 Spanne 10.–15.10.2026. Schmierblutungen zählen nicht als Zyklusbeginn.
 
@@ -51,7 +37,7 @@ Zyklen; ihre Berechnungsangaben stehen unter «Details».
 ## Prüfen
 
 ```sh
-flutter test test/cycle_demo_test.dart
+flutter test test/cycle_fixture_test.dart
 ```
 
 Die Tests prüfen bekannte Sollwerte, JSON-Roundtrip, eine markierte Erfassungslücke,

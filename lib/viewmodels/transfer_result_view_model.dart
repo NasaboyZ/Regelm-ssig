@@ -29,7 +29,7 @@ class TransferResultViewModel {
       'Die QR-Codes konnten nicht zuverlässig gelesen werden. '
           'Bitte halte beide Geräte ruhig und versuche es erneut.',
     TransferFailed(reason: TransferFailureReason.verificationFailed) =>
-      'Die empfangenen Daten konnten nicht geprüft werden. '
+      'Prüfe, ob die Passphrase auf beiden Geräten übereinstimmt. '
           'Starte die Übertragung auf beiden Geräten erneut.',
     TransferFailed(reason: TransferFailureReason.importFailed) =>
       'Die empfangenen Daten konnten auf diesem Gerät nicht gespeichert werden. '

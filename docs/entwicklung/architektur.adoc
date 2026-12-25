@@ -239,9 +239,6 @@ Rückfall auf unverschlüsselte Speicherung.
 *Schlüssel:* `DebugTrackingKeys` liefert zwei öffentliche Testschlüssel.
 Im Profile-/Release-Modus lehnt dieser Anbieter den Zugriff ab.
 
-*Andere Startvarianten:* `DemoTrackingStorage` hält die separate Zyklus-Demo
-nur im Arbeitsspeicher. `SecureTrackingStorage` ist noch im Code vorhanden,
-wird beim normalen Start aber nicht als Speicher verwendet.
 Startbildschirm und Onboarding sind in den Grafiken ausgelassen.
 
 *Prüfstand:* Die

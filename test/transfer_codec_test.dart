@@ -49,6 +49,29 @@ void main() {
     },
   );
 
+  for (final years in [0, 2, 5]) {
+    test('encrypted sparse Unicode journal spans $years years', () async {
+      final days = <DateTime, DayEntry>{};
+      for (var i = 0; DateTime(2020, 1, 1 + i).year < 2020 + years; i++) {
+        if (i % 7 == 0) continue;
+        final day = DateTime(2020, 1, 1 + i);
+        days[day] = DayEntry(date: day, note: i.isEven ? 'Müde 🌙 第$i天' : '');
+      }
+      final original = TrackingSnapshot(days: days);
+      const phrase = 'Erfundene Wörter für einen Test';
+      final package = await codec.encodeEncryptedSnapshot(
+        original,
+        passphrase: phrase,
+        transferId: 'years-$years',
+      );
+      final restored = await codec.decodeSnapshot(
+        package.chunks.reversed,
+        passphrase: phrase,
+      );
+      expect(restored.toJson(), original.toJson());
+    });
+  }
+
   test('development mode round-trips without a passphrase', () async {
     final transfer = await codec.encodeUnencryptedSnapshotForDevelopment(
       snapshot(),
@@ -101,6 +124,23 @@ void main() {
       chunkSize: 2000,
     );
     expect(transfer.compressedLength, lessThan(transfer.jsonLength));
+  });
+
+  test('authenticated transfer rejects modified ciphertext', () async {
+    const phrase = 'Nur für den Funktionstest';
+    final package = await codec.encodeEncryptedSnapshot(
+      snapshot(),
+      passphrase: phrase,
+      transferId: 'auth-test',
+    );
+    final chunks = package.chunks
+        .map((c) => TransferChunk.fromBytes(c.toBytes()))
+        .toList();
+    chunks.first.cipherText[0] ^= 1;
+    await expectLater(
+      codec.decodeSnapshot(chunks, passphrase: phrase),
+      throwsA(isA<TransferPayloadException>()),
+    );
   });
 
   test('chunk metadata cannot be mixed between transfers', () async {

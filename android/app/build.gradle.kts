@@ -4,8 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val nativeOutput = layout.buildDirectory.dir("generated/transfer/jniLibs")
+val transferModule = rootProject.file("../native/transferengine")
+
 android {
-    namespace = "com.example.regelmaessig"
+    sourceSets.getByName("main").jniLibs.srcDir(nativeOutput)
+    namespace = "ch.regelmaessig.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,10 +20,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.regelmaessig"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = "ch.regelmaessig.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -40,7 +41,29 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload")
+        }
+    }
+}
+
+val buildTransferLibrary by tasks.registering(Exec::class) {
+    inputs.dir(transferModule)
+    inputs.property("goToolchain", "go1.27.3")
+    inputs.property("ndkVersion", android.ndkVersion)
+    outputs.dir(nativeOutput)
+    environment("GOTOOLCHAIN", "go1.27.3")
+    environment("ANDROID_NDK_HOME", androidComponents.sdkComponents.sdkDirectory.get().asFile.resolve("ndk/${android.ndkVersion}"))
+    commandLine("bash", transferModule.resolve("scripts/build_native.sh"), "android", nativeOutput.get().asFile)
+}
+
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
+    dependsOn(buildTransferLibrary)
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        for (name in listOf("CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD")) {
+            require(!System.getenv(name).isNullOrBlank()) { "Release signing requires $name" }
         }
     }
 }

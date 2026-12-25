@@ -1,8 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:regelmaessig/debug/cycle_demo_data.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/models/cycle_summary.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/models/period_entry.dart';
@@ -12,6 +10,9 @@ import 'package:regelmaessig/services/cycle_calculation_service.dart';
 import 'package:regelmaessig/viewmodels/cycle_history_view_model.dart';
 import 'package:regelmaessig/viewmodels/home_view_model.dart';
 import 'package:regelmaessig/viewmodels/record_view_model.dart';
+
+import 'support/cycle_fixture.dart';
+import 'support/memory_tracking_storage.dart';
 
 class _NoReminders implements AppointmentReminders {
   @override
@@ -23,7 +24,7 @@ void main() {
   const calculator = CycleCalculationService();
 
   test('Year data is valid, reproducible and survives JSON serialization', () {
-    final data = createCycleDemoData(today);
+    final data = createCycleFixture(today);
     expect(validatePeriods(data.periods, today: today), isNull);
     expect(data.days.keys.first, DateTime(2025, 10, 4));
     expect(data.days.keys.last, today);
@@ -37,7 +38,7 @@ void main() {
       hasLength(3),
     );
     final json = jsonEncode(data.toJson());
-    expect(jsonEncode(createCycleDemoData(today).toJson()), json);
+    expect(jsonEncode(createCycleFixture(today).toJson()), json);
     final restored = TrackingSnapshot.fromJson(
       jsonDecode(json) as Map<String, dynamic>,
     );
@@ -45,7 +46,7 @@ void main() {
   });
 
   test('Last six cycles yield the documented median and calendar dates', () {
-    final summary = calculator.calculate(createCycleDemoData(today), today);
+    final summary = calculator.calculate(createCycleFixture(today), today);
     // Last six intervals: 26, 30, 27, 29, 28, 31.
     // Sorted middle pair: 28, 29; 28.5 rounds to 29.
     expect(summary.completedCycleCount, 12);
@@ -66,7 +67,7 @@ void main() {
   });
 
   test('A marked gap excludes that interval from the forecast', () {
-    final data = createCycleDemoData(today);
+    final data = createCycleFixture(today);
     final periods = data.periods
         .map(
           (p) => PeriodEntry(
@@ -140,7 +141,7 @@ void main() {
       DateTime(2026, 3, 29),
       DateTime(2026, 10, 25),
     ]) {
-      final data = createCycleDemoData(date);
+      final data = createCycleFixture(date);
       expect(validatePeriods(data.periods, today: date), isNull);
       final summary = calculator.calculate(data, date);
       expect(summary.currentCycleDay, 20);
@@ -153,7 +154,7 @@ void main() {
   test(
     'Record edits update home and calendar through the repository',
     () async {
-      final storage = DemoTrackingStorage(createCycleDemoData(today));
+      final storage = MemoryTrackingStorage(createCycleFixture(today));
       final repository = TrackingRepository(storage);
       final home = HomeViewModel(repository: repository, clock: () => today);
       final calendar = CycleHistoryViewModel(
