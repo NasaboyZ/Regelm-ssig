@@ -7,15 +7,17 @@ import '../../theme/tracking_design.dart';
 import '../../viewmodels/transfer_receive_view_model.dart';
 
 class TransferReceiveView extends StatefulWidget {
-  const TransferReceiveView({
+  const TransferReceiveView({super.key, this.viewModel, this.onResult})
+    : _inFlow = false;
+  const TransferReceiveView.inFlow({
     super.key,
-    this.viewModel,
-    this.onShowCode,
-    this.onResult,
-  });
+    required this.viewModel,
+    required this.onResult,
+  }) : _inFlow = true;
+
   final TransferReceiveViewModel? viewModel;
-  final VoidCallback? onShowCode;
   final ValueChanged<TransferResult>? onResult;
+  final bool _inFlow;
 
   @override
   State<TransferReceiveView> createState() => _TransferReceiveViewState();
@@ -77,8 +79,8 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
         !_model.paused &&
         camera != null &&
         camera.value.isInitialized;
-    if (widget.onShowCode case final onShowCode?) {
-      return _redesigned(ready ? camera : null, onShowCode);
+    if (widget._inFlow) {
+      return _redesigned(ready ? camera : null);
     }
     return Scaffold(
       backgroundColor: AppColors.backgroundColor,
@@ -225,12 +227,12 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _model.missingChunkIndexes.isEmpty
+                      _model.missingChunkCount == 0
                           ? '${_model.receivedChunkCount} von '
                                 '${_model.expectedChunkCount} Chunks empfangen'
                           : '${_model.receivedChunkCount} von '
                                 '${_model.expectedChunkCount} Chunks empfangen · '
-                                '${_model.missingChunkIndexes.length} fehlen',
+                                '${_model.missingChunkCount} fehlen',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 14,
@@ -256,148 +258,103 @@ class _TransferReceiveViewState extends State<TransferReceiveView>
     );
   }
 
-  Widget _redesigned(
-    CameraController? camera,
-    VoidCallback onShowCode,
-  ) => TrackingFlowPage(
-    header: TrackingBack(
-      label: 'Datenübertragung',
-      onPressed: () => Navigator.pop(context),
-    ),
-    content: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-      decoration: BoxDecoration(
-        color: TrackingColors.violet,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'QR-Code scannen',
-            textAlign: TextAlign.center,
-            style: TrackingType.title(29, color: TrackingColors.paper),
-          ),
-          const SizedBox(height: 24),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 268),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(23),
-                    border: Border.all(color: TrackingColors.paper, width: 2),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(23),
-                    child: ColoredBox(
-                      color: const Color(0xFF302839),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          LayoutBuilder(
-                            builder: (context, constraints) => GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTapUp: camera == null
-                                  ? null
-                                  : (details) => _model.focusAt(
-                                      Offset(
-                                        details.localPosition.dx /
-                                            constraints.maxWidth,
-                                        details.localPosition.dy /
-                                            constraints.maxHeight,
-                                      ),
-                                    ),
-                              child: camera == null
-                                  ? const Icon(
-                                      Icons.qr_code_scanner,
-                                      color: Color(0xFFB9ADC8),
-                                      size: 106,
-                                    )
-                                  : Center(child: CameraPreview(camera)),
-                            ),
-                          ),
-                          const IgnorePointer(
-                            child: Center(
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 12),
-                                child: Divider(
-                                  color: Color(0xFFFFA375),
-                                  thickness: 3,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+  Widget _redesigned(CameraController? camera) => Scaffold(
+    backgroundColor: TrackingColors.paper,
+    body: SafeArea(
+      minimum: const EdgeInsets.all(12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TrackingBack(
+                label: 'Daten empfangen',
+                onPressed: () => Navigator.pop(context),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: ColoredBox(
+                        color: const Color(0xFF302839),
+                        child: camera == null
+                            ? Icon(
+                                _model.paused
+                                    ? Icons.videocam_off_outlined
+                                    : Icons.qr_code_scanner,
+                                color: TrackingColors.lavender,
+                                size: 64,
+                              )
+                            : _cameraPreview(camera),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Halte den QR-Code des anderen Geräts mit dem Farbbalken in den Rahmen.',
-            textAlign: TextAlign.center,
-            style: TrackingType.body(16, color: TrackingColors.paper),
-          ),
-          const SizedBox(height: 20),
-          if (_model.expectedChunkCount case final expected?) ...[
-            LinearProgressIndicator(
-              value: _model.receivedChunkCount / expected,
-              color: TrackingColors.paper,
-              backgroundColor: TrackingColors.navigation,
-            ),
-            const SizedBox(height: 8),
-          ],
-          DecoratedBox(
-            decoration: const ShapeDecoration(
-              color: TrackingColors.lavender,
-              shape: StadiumBorder(),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text(
-                _model.expectedChunkCount != null
-                    ? '${_model.receivedChunkCount} von ${_model.expectedChunkCount} Paketen empfangen'
-                    : _model.paused
-                    ? 'Kamera pausiert'
-                    : camera == null
-                    ? 'Kamera wird geöffnet …'
-                    : 'Kameravorschau',
+              const SizedBox(height: 12),
+              Text(
+                'Halte den QR-Code des anderen Geräts mit dem Farbbalken in den Rahmen.',
                 textAlign: TextAlign.center,
-                style: TrackingType.body(
-                  13,
-                  color: TrackingColors.violet,
-                  weight: FontWeight.w600,
-                ),
+                style: TrackingType.body(16, color: TrackingColors.muted),
               ),
-            ),
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: onShowCode,
-        child: Text(
-          'Code zeigen',
-          style: TrackingType.body(
-            15,
-            color: TrackingColors.violet,
-            weight: FontWeight.w600,
+              if (_model.expectedChunkCount case final expected?) ...[
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: _model.receivedChunkCount / expected,
+                  color: TrackingColors.violet,
+                  backgroundColor: TrackingColors.lavender,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${_model.receivedChunkCount} von $expected Paketen empfangen',
+                  textAlign: TextAlign.center,
+                  style: TrackingType.body(13, color: TrackingColors.violet),
+                ),
+              ] else if (camera == null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _model.paused ? 'Kamera pausiert' : 'Kamera wird geöffnet …',
+                  textAlign: TextAlign.center,
+                  style: TrackingType.body(13, color: TrackingColors.violet),
+                ),
+              ],
+              const SizedBox(height: 16),
+              TrackingButton(
+                label: 'Zur Rollenauswahl',
+                secondary: true,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
           ),
         ),
       ),
-      TrackingButton(
-        label: 'Zurück zur Übersicht',
-        secondary: true,
-        onPressed: () => Navigator.pop(context),
+    ),
+  );
+
+  Widget _cameraPreview(CameraController camera) => FittedBox(
+    fit: BoxFit.cover,
+    child: SizedBox(
+      width: camera.value.previewSize!.width,
+      child: CameraPreview(
+        camera,
+        // Convert taps in the full preview before the fit crops its edges.
+        child: LayoutBuilder(
+          builder: (context, constraints) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => _model.focusAt(
+              Offset(
+                (details.localPosition.dx / constraints.maxWidth).clamp(0, 1),
+                (details.localPosition.dy / constraints.maxHeight).clamp(0, 1),
+              ),
+            ),
+          ),
+        ),
       ),
-    ],
+    ),
   );
 }
 

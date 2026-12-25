@@ -18,13 +18,11 @@ void main() {
   testWidgets('export real Flutter SQLCipher evidence with public test keys', (
     _,
   ) async {
-    final directory = await Directory(
-      await getDatabasesPath(),
-    ).createTemp('encryption_evidence_');
+    final directory = await Directory(await getDatabasesPath())
+        .createTemp('encryption_evidence_');
     final path = p.join(directory.path, 'flutter.db');
-    final evidence = await Directory(
-      p.join(directory.path, 'evidence'),
-    ).create();
+    final evidence = await Directory(p.join(directory.path, 'evidence'))
+        .create();
     final storage = SqlCipherTrackingStorage(
       path: path,
       keyProvider: DebugTrackingKeys.databaseKey,
@@ -87,7 +85,7 @@ void main() {
         pragmas[name] = await inspection.rawQuery('PRAGMA $name');
       }
       expect(pragmas['cipher_version'], isNotEmpty);
-      expect(await inspection.getVersion(), 2);
+      expect(await inspection.getVersion(), 3);
     } finally {
       await inspection.close();
     }

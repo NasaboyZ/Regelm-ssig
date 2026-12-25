@@ -9,10 +9,13 @@ import '../../viewmodels/transfer_send_view_model.dart';
 import '../../widgets/transfer/mlqr_raster_view.dart';
 
 class TransferSendView extends StatefulWidget {
-  const TransferSendView({super.key, required this.viewModel, this.onScan});
+  const TransferSendView({super.key, required this.viewModel})
+    : _inFlow = false;
+  const TransferSendView.inFlow({super.key, required this.viewModel})
+    : _inFlow = true;
 
   final TransferSendViewModel viewModel;
-  final VoidCallback? onScan;
+  final bool _inFlow;
 
   @override
   State<TransferSendView> createState() => _TransferSendViewState();
@@ -43,104 +46,61 @@ class _TransferSendViewState extends State<TransferSendView> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      widget.onScan == null ? _classic(context) : _redesigned(context);
+  Widget build(BuildContext context) => widget._inFlow
+      ? _redesigned(context, viewModel.codes[_index].displayRaster)
+      : _classic(context);
 
-  Widget _redesigned(BuildContext context) => TrackingFlowPage(
-    header: TrackingBack(
-      label: 'Datenübertragung',
-      onPressed: () => Navigator.pop(context),
-    ),
-    content: Column(
-      children: [
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          style: ButtonStyle(
-            minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-            side: const WidgetStatePropertyAll(BorderSide.none),
-            backgroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? TrackingColors.ink
-                  : TrackingColors.lavender,
-            ),
-            foregroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? TrackingColors.paper
-                  : TrackingColors.ink,
-            ),
-          ),
-          segments: const [
-            ButtonSegment(value: false, label: Text('Scannen')),
-            ButtonSegment(value: true, label: Text('Code zeigen')),
-          ],
-          selected: const {true},
-          onSelectionChanged: (_) => widget.onScan!(),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 45),
-          decoration: BoxDecoration(
-            color: TrackingColors.violet,
-            borderRadius: BorderRadius.circular(28),
-          ),
+  Widget _redesigned(BuildContext context, MlqrRgbRaster raster) => Scaffold(
+    backgroundColor: TrackingColors.paper,
+    body: SafeArea(
+      minimum: const EdgeInsets.all(12),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Dein QR-Code',
-                style: TrackingType.title(29, color: TrackingColors.paper),
-              ),
-              const SizedBox(height: 24),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 268),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(23),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  key: const ValueKey('record-overview-back'),
+                  tooltip: 'Zurück',
+                  onPressed: () => Navigator.pop(context),
+                  style: IconButton.styleFrom(
+                    backgroundColor: TrackingColors.lavender,
+                    foregroundColor: TrackingColors.ink,
+                    minimumSize: const Size.square(44),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Semantics(
-                      image: true,
-                      label: 'Multi-Layer-QR-Code mit Transferdaten',
-                      child: MlqrRasterView(
-                        raster: viewModel.frameAt(_index).raster,
-                      ),
-                    ),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+              ),
+              Expanded(
+                child: Semantics(
+                  image: true,
+                  label: 'Multi-Layer-QR-Code mit Transferdaten',
+                  child: MlqrRasterView(
+                    raster: raster,
+                    maxExtent: double.infinity,
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               Text(
-                'Öffne den Scanner auf deinem anderen Gerät und richte ihn auf diesen Code.',
+                'Öffne den Scanner auf deinem Gerät und richte ihn auf diesen Code.',
                 textAlign: TextAlign.center,
-                style: TrackingType.body(16, color: TrackingColors.paper),
+                style: TrackingType.body(16, color: TrackingColors.muted),
               ),
-              if (viewModel.codeCount > 1) ...[
-                const SizedBox(height: 8),
-                Text(
-                  '${_index + 1} von ${viewModel.codeCount}',
-                  style: TrackingType.body(14, color: TrackingColors.paper),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                'Entwicklungsmodus · Übertragung ohne Passphrase',
-                textAlign: TextAlign.center,
-                style: TrackingType.body(12, color: TrackingColors.paper),
+              const SizedBox(height: 16),
+              TrackingButton(
+                label: 'Zur Rollenauswahl',
+                secondary: true,
+                onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
         ),
-      ],
-    ),
-    actions: [
-      TrackingButton(
-        label: 'Zurück zur Übersicht',
-        secondary: true,
-        onPressed: () => Navigator.pop(context),
       ),
-    ],
+    ),
   );
 
   Widget _classic(BuildContext context) => Scaffold(
@@ -151,7 +111,17 @@ class _TransferSendViewState extends State<TransferSendView> {
       foregroundColor: AppColors.fontColor,
       elevation: 0,
       centerTitle: true,
-      leading: BackButton(onPressed: () => Navigator.of(context).pop()),
+      leading: IconButton(
+        key: const ValueKey('record-overview-back'),
+        tooltip: 'Zurück',
+        onPressed: () => Navigator.pop(context),
+        style: IconButton.styleFrom(
+          backgroundColor: TrackingColors.lavender,
+          foregroundColor: TrackingColors.ink,
+          minimumSize: const Size.square(44),
+        ),
+        icon: const Icon(Icons.chevron_left),
+      ),
       title: const Text(
         'QR-Codes zeigen',
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
@@ -244,7 +214,7 @@ class _TransferSendViewState extends State<TransferSendView> {
                 ],
                 const SizedBox(height: 24),
                 _CodeCard(
-                  raster: viewModel.frameAt(_index).raster,
+                  raster: viewModel.codes[_index].displayRaster,
                   label: '${_index + 1} / ${viewModel.codeCount}',
                 ),
                 const SizedBox(height: 24),

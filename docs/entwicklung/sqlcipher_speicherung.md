@@ -1,6 +1,10 @@
 # Tageserfassung mit SQLCipher und AES-256-GCM testen
 
-## Aktueller Stand
+## Geltungsbereich
+
+Diese Anleitung dokumentiert den früheren Entwicklungsstand und die Laborprüfungen mit öffentlichen Testschlüsseln. Die aktuelle App verwendet in Debug und Release die Datei `regelmaessig_tracking.db` mit geräteeigenen Schlüsseln und Schema-Version 3. Die folgenden Anweisungen mit bekannten Schlüsseln gelten für historische Testdateien und Labor-Fixtures.
+
+## Historischer Stand
 
 Die Tageserfassung speichert beim normalen Entwicklungsstart (`lib/main.dart`,
 Debug-Modus) in einer verschlüsselten SQLite-Datenbank. Zusätzlich sind alle

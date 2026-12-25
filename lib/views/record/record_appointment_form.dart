@@ -120,8 +120,7 @@ class RecordAppointmentFormState extends State<RecordAppointmentForm> {
             .subtract(Duration(minutes: _alarm!))
             .isAfter(DateTime.now())) {
       setState(() {
-        _error =
-            'Die Alarmzeit liegt in der Vergangenheit. Bitte ändere die Zeit oder wähle „Kein Alarm“.';
+        _error = 'Die Alarmzeit liegt in der Vergangenheit. Bitte ändere die Zeit oder wähle „Kein Alarm“.';
       });
       return false;
     }

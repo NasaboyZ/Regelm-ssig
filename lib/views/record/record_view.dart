@@ -89,9 +89,8 @@ class _RecordViewState extends State<RecordView> {
         _resetAppointment();
       });
       if (vm.reminderWarning case final message?) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } else if (['temperature', 'weight'].any(
       (field) => vm.measurementError(field, vm.measurementInput(field)) != null,

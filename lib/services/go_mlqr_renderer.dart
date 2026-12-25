@@ -7,10 +7,18 @@ import '../models/mlqr_code.dart';
 import 'go_native_library.dart';
 import 'mlqr_renderer.dart';
 
-typedef _EncodeNative =
-    Pointer<Uint8> Function(Pointer<Uint8>, Int32, Int32, Pointer<Int32>);
-typedef _EncodeDart =
-    Pointer<Uint8> Function(Pointer<Uint8>, int, int, Pointer<Int32>);
+typedef _EncodeNative = Pointer<Uint8> Function(
+  Pointer<Uint8>,
+  Int32,
+  Int32,
+  Pointer<Int32>,
+);
+typedef _EncodeDart = Pointer<Uint8> Function(
+  Pointer<Uint8>,
+  int,
+  int,
+  Pointer<Int32>,
+);
 
 /// Optional in-process Go renderer. The Dart renderer remains the safe
 /// fallback until the platform build embeds libregelmaessig_transfer.
@@ -41,6 +49,14 @@ final class GoMlqrRenderer implements MlqrRenderer {
     bool padWithDummies = true,
   }) {
     if (packets.isEmpty) return const [];
+    if (!padWithDummies) {
+      // The current C ABI always pads the last channel group.
+      return const DartMlqrRenderer().render(
+        packets,
+        maxLayersPerCode: maxLayersPerCode,
+        padWithDummies: false,
+      );
+    }
     final input = BytesBuilder();
     _writeUint32(input, packets.length);
     for (final packet in packets) {
@@ -69,9 +85,6 @@ final class GoMlqrRenderer implements MlqrRenderer {
       calloc.free(resultLength);
     }
   }
-
-  @override
-  bool get supportsTemporalFallback => false;
 
   List<MlqrCode> _decodeFrames(List<int> bytes) {
     var offset = 0;
@@ -108,18 +121,6 @@ final class GoMlqrRenderer implements MlqrRenderer {
         height: coreHeight,
         pixels: corePixels,
       );
-      final layers = [
-        for (var index = 0; index < payloadCount; index++)
-          MlqrLayer(
-            matrix: QrModuleMatrix(
-              size: coreWidth,
-              darkModules: List<bool>.filled(coreWidth * coreWidth, false),
-            ),
-            channel: MlqrChannel.values[index % 3],
-            weight: 0,
-            payloadIndex: index,
-          ),
-      ];
       codes.add(
         MlqrCode(
           raster: core,
@@ -131,7 +132,8 @@ final class GoMlqrRenderer implements MlqrRenderer {
           qrVersion: qrVersion,
           payloadCount: payloadCount,
           partition: const [],
-          layers: layers,
+          layers: const [],
+          opticalLayerCount: ((payloadCount + 2) ~/ 3) * 3,
         ),
       );
     }

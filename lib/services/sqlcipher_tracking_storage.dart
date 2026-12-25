@@ -6,29 +6,33 @@ import 'package:sqflite_sqlcipher/sqflite.dart';
 
 import '../models/day_entry.dart';
 import '../models/period_entry.dart';
+import 'debug_tracking_keys.dart';
+import 'device_tracking_keys.dart';
 import 'tracking_payload_cipher.dart';
 import 'tracking_storage.dart';
 
 /// Owns one encrypted connection and its independently encrypted records.
-/// Authentication and persistent key storage remain the caller's responsibility.
+/// The device constructor uses the platform key store in all build modes.
 class SqlCipherTrackingStorage implements TrackingStorage {
   SqlCipherTrackingStorage({
     required String path,
-    required this.keyProvider,
-    required this.dataKeyProvider,
-  }) : _resolvePath = (() async => path);
+    required Future<String> Function() keyProvider,
+    required Future<SecretKey> Function() dataKeyProvider,
+  }) : _resolvePath = (() async => path),
+       _resolveKeys = ((_) async =>
+           (database: await keyProvider(), records: await dataKeyProvider())),
+       _importLegacy = false;
 
-  /// Resolve lazily so opening failures reach the normal load/retry flow.
-  SqlCipherTrackingStorage.local({
-    required String fileName,
-    required this.keyProvider,
-    required this.dataKeyProvider,
-  }) : _resolvePath = (() async => p.join(await getDatabasesPath(), fileName));
+  SqlCipherTrackingStorage.device()
+    : _resolvePath = (() async =>
+          p.join(await getDatabasesPath(), 'regelmaessig_tracking.db')),
+      _resolveKeys = DeviceTrackingKeys.load,
+      _importLegacy = true;
 
   static const _keyCheck = 'regelmaessig-tracking-data-key-v1';
   final Future<String> Function() _resolvePath;
-  final Future<String> Function() keyProvider;
-  final Future<SecretKey> Function() dataKeyProvider;
+  final Future<TrackingKeys> Function(String path) _resolveKeys;
+  final bool _importLegacy;
   Future<Database>? _opening;
   TrackingPayloadCipher? _cipher;
   bool _closed = false;
@@ -45,11 +49,13 @@ class SqlCipherTrackingStorage implements TrackingStorage {
   }
 
   Future<Database> _open() async {
-    final key = await keyProvider();
+    final path = await _resolvePath();
+    final keys = await _resolveKeys(path);
+    final key = keys.database;
     if (key.isEmpty) throw ArgumentError('An encryption key is required');
-    final cipher = await TrackingPayloadCipher.create(await dataKeyProvider());
+    final cipher = await TrackingPayloadCipher.create(keys.records);
     final db = await openDatabase(
-      await _resolvePath(),
+      path,
       password: key,
       version: 3,
       singleInstance: false,
@@ -61,7 +67,15 @@ class SqlCipherTrackingStorage implements TrackingStorage {
         await db.execute('PRAGMA temp_store = MEMORY');
         await db.execute('PRAGMA secure_delete = ON');
       },
-      onCreate: (db, version) => _createSchema(db, cipher),
+      onCreate: (db, version) async {
+        await _createSchema(db, cipher);
+        if (_importLegacy) {
+          final previous = await _readPreviousInstallation(p.dirname(path));
+          if (previous != null) {
+            await _replaceRows(db, await _encryptSnapshot(previous, cipher));
+          }
+        }
+      },
       // sqflite runs schema callbacks and user_version changes in a transaction.
       onUpgrade: (db, oldVersion, newVersion) async {
         if (newVersion != 3 || (oldVersion != 1 && oldVersion != 2)) {
@@ -92,6 +106,30 @@ class SqlCipherTrackingStorage implements TrackingStorage {
     } catch (_) {
       await db.close();
       rethrow;
+    }
+  }
+
+  Future<TrackingSnapshot?> _readPreviousInstallation(String directory) async {
+    final path = p.join(directory, 'regelmaessig_tracking_debug.db');
+    if (!await databaseExists(path)) return null;
+    final db = await openDatabase(
+      path,
+      password: DebugTrackingKeys.legacyDatabaseKey,
+      readOnly: true,
+      singleInstance: false,
+    );
+    try {
+      final version = await db.getVersion();
+      if (version == 1) return await _readLegacy(db);
+      if (version != 2 && version != 3) {
+        throw StateError('Unsupported legacy tracking schema');
+      }
+      final cipher = await TrackingPayloadCipher.create(
+        DebugTrackingKeys.legacyDataKey(),
+      );
+      return await _readSnapshot(db, cipher, includeCycleTables: version >= 3);
+    } finally {
+      await db.close();
     }
   }
 
@@ -199,8 +237,9 @@ class SqlCipherTrackingStorage implements TrackingStorage {
 
   Future<TrackingSnapshot> _readSnapshot(
     DatabaseExecutor db,
-    TrackingPayloadCipher cipher,
-  ) async {
+    TrackingPayloadCipher cipher, {
+    bool includeCycleTables = true,
+  }) async {
     await _verifyKey(db, cipher);
     final days = <DateTime, DayEntry>{};
     final categories = <String, String>{};
@@ -209,8 +248,8 @@ class SqlCipherTrackingStorage implements TrackingStorage {
     for (final table in [
       'day_entries',
       'custom_categories',
-      'period_entries',
-      'tracking_settings',
+      if (includeCycleTables) 'period_entries',
+      if (includeCycleTables) 'tracking_settings',
     ]) {
       for (final row in await db.query(table, orderBy: 'id')) {
         final bytes = await cipher.decrypt(

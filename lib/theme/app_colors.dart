@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   AppColors._();
@@ -15,17 +14,5 @@ class AppColors {
     183,
     183,
     1.0,
-  );
-}
-
-class AppTypography {
-  AppTypography._();
-  static final TextStyle title = GoogleFonts.inter(
-    fontSize: 28,
-    fontWeight: FontWeight.w700,
-  );
-  static final TextStyle body = GoogleFonts.inter(
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
   );
 }

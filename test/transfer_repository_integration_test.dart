@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/models/mlqr_camera_frame.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
@@ -6,6 +7,9 @@ import 'package:regelmaessig/services/mlqr_decoder_service.dart';
 import 'package:regelmaessig/services/mlqr_transfer_service.dart';
 import 'package:regelmaessig/services/tracking_storage.dart';
 import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
+import 'package:regelmaessig/views/transfer/transfer_flow_view.dart';
+import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
+
 import 'support/fake_mlqr_camera.dart';
 
 class MemoryTrackingStorage implements TrackingStorage {
@@ -24,8 +28,10 @@ class MemoryTrackingStorage implements TrackingStorage {
 
 void main() {
   testWidgets(
-    'real repository snapshot is transferred and merged without a passphrase',
+    'Receive starts on role selection and a confirmed import returns to the app',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final sourceSnapshot = TrackingSnapshot(
         days: {
           DateTime(2026, 10, 15): DayEntry(
@@ -34,54 +40,131 @@ void main() {
           ),
         },
       );
-      final sequence = await MlqrTransferService()
-          .encodeUnencryptedSnapshotForDevelopment(
-            sourceSnapshot,
-            transferId: 'integration-transfer',
-            chunkSize: 5,
-          );
+      final transfer = MlqrTransferService();
+      final sequence = (await tester.runAsync(
+        () => transfer.encodeUnencryptedSnapshotForDevelopment(
+          sourceSnapshot,
+          transferId: 'integration-transfer',
+          chunkSize: 5,
+        ),
+      ))!;
+      final protectedSequence = (await tester.runAsync(
+        () => transfer.encodeEncryptedSnapshot(
+          sourceSnapshot,
+          transferId: 'protected-transfer',
+          passphrase: 'local test passphrase',
+        ),
+      ))!;
       final decoder = const MlqrDecoderService();
+      final protectedCode = protectedSequence.codes.first;
+      final protectedFrame = decoder.decodeRaster(
+        protectedCode.raster,
+        opticalLayerCount: protectedCode.opticalLayerCount,
+      );
       final decoded = [
         for (final code in sequence.codes)
           decoder.decodeRaster(
             code.raster,
-            opticalLayerCount: code.layers.length,
+            opticalLayerCount: code.opticalLayerCount,
           ),
       ];
       final storage = MemoryTrackingStorage(TrackingSnapshot());
       final repository = TrackingRepository(storage);
       final camera = FakeMlqrCamera();
       var index = 0;
-      final model = TransferReceiveViewModel(
-        source: camera,
-        repository: repository,
-        decode: (_) async => index < decoded.length ? decoded[index++] : null,
+      var frames = [protectedFrame];
+      bool? imported;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  imported = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => TransferFlowView(
+                        repository: repository,
+                        receiver: (confirm) => TransferReceiveViewModel(
+                          source: camera,
+                          repository: repository,
+                          confirmImport: confirm,
+                          decode: (_) async => frames[index++],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Datenübertragung öffnen'),
+              ),
+            ),
+          ),
+        ),
       );
 
-      model.resume();
-      await tester.pump();
-      for (final _ in decoded) {
-        camera.onFrame!(
-          MlqrCameraFrame(
-            width: 1,
-            height: 1,
-            format: MlqrCameraFormat.bgra8888,
-            planes: [
-              MlqrCameraPlane([0, 0, 0, 255], 4, 4),
-            ],
-          ),
-        );
-        await tester.pump();
+      Future<void> tap(String label) async {
+        final button = find.text(label);
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
       }
-      await tester.pump();
+
+      await tap('Datenübertragung öffnen');
+      expect(camera.starts, 0);
+      await tap('Weiter');
+      expect(camera.starts, 0);
+      await tap('Daten empfangen');
+      expect(find.byType(TextField), findsNothing);
+      expect(camera.starts, 1);
+      expect(find.byType(TransferReceiveView), findsOneWidget);
+      expect(find.text('Daten senden'), findsNothing);
+
+      await tap('Zur Rollenauswahl');
+      expect(find.text('Was möchtest du tun?'), findsOneWidget);
+      expect(camera.stops, 2);
+      await tap('Daten empfangen');
+      expect(camera.starts, 2);
+
+      Future<void> scanSequenceUntil(String label) async {
+        index = 0;
+        for (final _ in frames) {
+          camera.onFrame!(
+            MlqrCameraFrame(
+              width: 1,
+              height: 1,
+              format: MlqrCameraFormat.bgra8888,
+              planes: [
+                MlqrCameraPlane([0, 0, 0, 255], 4, 4),
+              ],
+            ),
+          );
+          await tester.pump();
+        }
+        for (var i = 0; i < 30 && find.text(label).evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(label), findsOneWidget);
+      }
+
+      await scanSequenceUntil('Erneut versuchen');
+      expect(repository.snapshot.days, isEmpty);
+      frames = decoded;
+      await tap('Erneut versuchen');
+      expect(find.byType(TextField), findsNothing);
+      expect(camera.starts, 3);
+      await scanSequenceUntil('Code erkannt');
+      expect(find.text('Code erkannt'), findsOneWidget);
+      expect(repository.snapshot.days, isEmpty);
+      await tap('Daten übernehmen');
 
       expect(
         repository.snapshot.days[DateTime(2026, 10, 15)]?.note,
         'Eintrag vom 15.',
       );
-      expect(model.result, isNotNull);
-      model.dispose();
-      await tester.pump();
+      expect(imported, isTrue);
+      expect(find.text('Datenübertragung öffnen'), findsOneWidget);
     },
   );
 }

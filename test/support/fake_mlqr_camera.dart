@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
+
 import 'package:camera/camera.dart';
 import 'package:regelmaessig/models/mlqr_camera_frame.dart';
 import 'package:regelmaessig/services/mlqr_camera_source.dart';

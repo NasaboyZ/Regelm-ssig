@@ -30,6 +30,8 @@ final class GoNativeLibrary {
       yield 'regelmaessig_transfer.framework/regelmaessig_transfer';
       yield 'libregelmaessig_transfer.dylib';
     } else if (Platform.isMacOS) {
+      const hostLibrary = String.fromEnvironment('TRANSFER_ENGINE_LIBRARY');
+      if (hostLibrary.isNotEmpty) yield hostLibrary;
       yield 'libregelmaessig_transfer.dylib';
     }
   }

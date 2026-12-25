@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Die Kamera liest Multi-Layer-QR-Codes direkt vom Bildschirm deines bisherigen Geräts.</string>
+	<string>Die Kamera liest die Transfercodes vom Bildschirm des anderen Geräts.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

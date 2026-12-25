@@ -23,6 +23,8 @@ class TransferChunk {
     this.encrypted = true,
   });
 
+  static const maxChunks = 1 << 20; // Shared RGT1 limit with the Go codec.
+
   final String transferId;
   final int protocolVersion;
   final int index;
@@ -81,9 +83,11 @@ class TransferChunk {
       return (bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
     }
 
-    if (!const [0x52, 0x47, 0x54, 0x31].asMap().keys.every(
-      (i) => input.length > i && input[i] == const [0x52, 0x47, 0x54, 0x31][i],
-    )) {
+    if (input.length < 4 ||
+        input[0] != 0x52 ||
+        input[1] != 0x47 ||
+        input[2] != 0x54 ||
+        input[3] != 0x31) {
       throw const TransferPayloadException('Unbekanntes Transfer-Format.');
     }
     offset = 4;
@@ -101,7 +105,11 @@ class TransferChunk {
     final nonce = Uint8List.fromList(take(takeByte()));
     final cipherText = Uint8List.fromList(take(takeUint32()));
     final mac = Uint8List.fromList(take(takeByte()));
-    if (offset != input.length || id.isEmpty || total < 1 || index >= total) {
+    if (offset != input.length ||
+        id.isEmpty ||
+        total < 1 ||
+        total > maxChunks ||
+        index >= total) {
       throw const TransferPayloadException('Ungültige Transfer-Metadaten.');
     }
     return TransferChunk(
@@ -164,20 +172,7 @@ class TransferChunkAccumulator {
         ];
 
   /// Adds one complete MLQR payload chunk. Identical duplicates are ignored.
-  bool accept(TransferChunk chunk) {
-    _validateSessionMetadata(chunk);
-    final existing = _chunks[chunk.index];
-    if (existing != null) {
-      if (!_sameChunk(existing, chunk)) {
-        throw const TransferPayloadException(
-          'Ein Chunk-Index wurde mit unterschiedlichen Daten empfangen.',
-        );
-      }
-      return false;
-    }
-    _chunks[chunk.index] = chunk;
-    return true;
-  }
+  bool accept(TransferChunk chunk) => acceptAll([chunk]) != 0;
 
   /// Validates the entire decoded MLQR code before changing the accumulator.
   /// This prevents a later conflict from leaving a partially accepted code.
@@ -227,23 +222,6 @@ class TransferChunkAccumulator {
     _encrypted = null;
   }
 
-  void _validateSessionMetadata(TransferChunk chunk) {
-    if (_transferId == null) {
-      _transferId = chunk.transferId;
-      _protocolVersion = chunk.protocolVersion;
-      _total = chunk.total;
-      _encrypted = chunk.encrypted;
-      return;
-    }
-    _validateChunkMetadata(
-      chunk,
-      transferId: _transferId!,
-      protocolVersion: _protocolVersion!,
-      total: _total!,
-      encrypted: _encrypted!,
-    );
-  }
-
   void _validateChunkMetadata(
     TransferChunk chunk, {
     required String transferId,
@@ -262,16 +240,7 @@ class TransferChunkAccumulator {
   }
 
   bool _sameChunk(TransferChunk a, TransferChunk b) =>
-      a.toBytes().length == b.toBytes().length &&
-      _bytesEqual(a.toBytes(), b.toBytes());
-
-  bool _bytesEqual(List<int> a, List<int> b) {
-    var difference = 0;
-    for (var i = 0; i < a.length; i++) {
-      difference |= a[i] ^ b[i];
-    }
-    return difference == 0;
-  }
+      _sameBytes(a.toBytes(), b.toBytes());
 }
 
 class TrackingSnapshotTransferCodec {
@@ -397,9 +366,9 @@ class TrackingSnapshotTransferCodec {
           chunk.total != first.total ||
           chunk.encrypted != first.encrypted ||
           chunk.index != i ||
-          !_same(chunk.salt, first.salt) ||
-          !_same(chunk.nonce, first.nonce) ||
-          !_same(chunk.mac, first.mac)) {
+          !_sameBytes(chunk.salt, first.salt) ||
+          !_sameBytes(chunk.nonce, first.nonce) ||
+          !_sameBytes(chunk.mac, first.mac)) {
         throw const TransferPayloadException(
           'Transfer-Chunks passen nicht zusammen.',
         );
@@ -471,16 +440,15 @@ class TrackingSnapshotTransferCodec {
       throw ArgumentError('Transfer-ID und Chunk-Grösse sind erforderlich.');
     }
   }
+}
 
-  bool _same(List<int> a, List<int> b) =>
-      a.length == b.length && _bytesEqual(a, b);
-  bool _bytesEqual(List<int> a, List<int> b) {
-    var difference = 0;
-    for (var i = 0; i < a.length; i++) {
-      difference |= a[i] ^ b[i];
-    }
-    return difference == 0;
+bool _sameBytes(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  var difference = 0;
+  for (var i = 0; i < a.length; i++) {
+    difference |= a[i] ^ b[i];
   }
+  return difference == 0;
 }
 
 void _addUint32(BytesBuilder builder, int value) {

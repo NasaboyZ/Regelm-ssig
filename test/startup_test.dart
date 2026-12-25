@@ -1,15 +1,38 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/viewmodels/startup_view_model.dart';
 import 'package:regelmaessig/views/main_view.dart';
+import 'package:regelmaessig/views/startup_artboard.dart';
+import 'package:rive/rive.dart' as rive;
 
 void main() {
-  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
+  testWidgets('Animated startup shows the splash while Rive loads', (
+    tester,
+  ) async {
+    final loading = Completer<rive.File?>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StartupArtboard(
+          loadArtboard: () => loading.future,
+          onComplete: () {},
+          fallback: const Scaffold(body: Text('Regelmässig')),
+        ),
+      ),
+    );
+
+    expect(find.text('Regelmässig'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Regelmässig'), findsOneWidget);
+
+    loading.complete(null);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('Startup appears once and main survives rebuild and resume', (
     tester,

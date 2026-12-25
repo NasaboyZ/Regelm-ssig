@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../models/cycle_summary.dart';
 import '../../models/calendar_date.dart';
 import '../../theme/app_colors.dart';

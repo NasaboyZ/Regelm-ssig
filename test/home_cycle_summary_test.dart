@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/cycle_demo_data.dart';
 import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/models/day_entry.dart';
@@ -11,8 +10,6 @@ import 'package:regelmaessig/viewmodels/home_view_model.dart';
 import 'package:regelmaessig/views/home/home_view.dart';
 
 void main() {
-  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   Future<void> showHome(WidgetTester tester) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;

@@ -89,7 +89,9 @@ class MlqrCode {
     required this.payloadCount,
     required List<int> partition,
     required List<MlqrLayer> layers,
-  }) : partition = List.unmodifiable(partition),
+    int? opticalLayerCount,
+  }) : opticalLayerCount = opticalLayerCount ?? layers.length,
+       partition = List.unmodifiable(partition),
        layers = List.unmodifiable(layers);
 
   /// Core modules only, before quiet zone and reference bar.
@@ -101,7 +103,10 @@ class MlqrCode {
   final int payloadCount;
   final List<int> partition;
   final List<MlqrLayer> layers;
-  int get dummyCount => layers.length - payloadCount;
+
+  /// Includes padding, also for native renders that expose only the rasters.
+  final int opticalLayerCount;
+  int get dummyCount => opticalLayerCount - payloadCount;
 
   // Four quiet modules between the bar and the core, four on other sides.
   static const quietZone = 4;

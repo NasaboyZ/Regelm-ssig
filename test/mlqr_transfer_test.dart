@@ -119,6 +119,13 @@ void main() {
     final decoded = await transfer
         .decodeUnencryptedSnapshotFromMlqrCodesForDevelopment(sequence.codes);
     expect(decoded.toJson(), snapshot.toJson());
+    await expectLater(
+      transfer.decodeSnapshotFromMlqrCodes(
+        sequence.codes,
+        passphrase: 'secret',
+      ),
+      throwsA(isA<TransferPayloadException>()),
+    );
   });
 
   test(

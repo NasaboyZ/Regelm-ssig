@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:ffi';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cbor/simple.dart';
@@ -11,46 +10,42 @@ import 'cbor_value_decoder.dart';
 import 'go_native_library.dart';
 import 'transfer_codec.dart';
 
-typedef _EncodeNative =
-    Pointer<Uint8> Function(
-      Pointer<Uint8>,
-      Int32,
-      Pointer<Uint8>,
-      Int32,
-      Pointer<Uint8>,
-      Int32,
-      Int32,
-      Int32,
-      Pointer<Int32>,
-    );
-typedef _EncodeDart =
-    Pointer<Uint8> Function(
-      Pointer<Uint8>,
-      int,
-      Pointer<Uint8>,
-      int,
-      Pointer<Uint8>,
-      int,
-      int,
-      int,
-      Pointer<Int32>,
-    );
-typedef _DecodeNative =
-    Pointer<Uint8> Function(
-      Pointer<Uint8>,
-      Int32,
-      Pointer<Uint8>,
-      Int32,
-      Pointer<Int32>,
-    );
-typedef _DecodeDart =
-    Pointer<Uint8> Function(
-      Pointer<Uint8>,
-      int,
-      Pointer<Uint8>,
-      int,
-      Pointer<Int32>,
-    );
+typedef _EncodeNative = Pointer<Uint8> Function(
+  Pointer<Uint8>,
+  Int32,
+  Pointer<Uint8>,
+  Int32,
+  Pointer<Uint8>,
+  Int32,
+  Int32,
+  Int32,
+  Pointer<Int32>,
+);
+typedef _EncodeDart = Pointer<Uint8> Function(
+  Pointer<Uint8>,
+  int,
+  Pointer<Uint8>,
+  int,
+  Pointer<Uint8>,
+  int,
+  int,
+  int,
+  Pointer<Int32>,
+);
+typedef _DecodeNative = Pointer<Uint8> Function(
+  Pointer<Uint8>,
+  Int32,
+  Pointer<Uint8>,
+  Int32,
+  Pointer<Int32>,
+);
+typedef _DecodeDart = Pointer<Uint8> Function(
+  Pointer<Uint8>,
+  int,
+  Pointer<Uint8>,
+  int,
+  Pointer<Int32>,
+);
 
 /// Native transfer codec. It keeps Snapshot and database ownership in Dart,
 /// while Go owns compression, encryption and chunk creation.
@@ -145,11 +140,15 @@ final class GoTransferCodec extends TrackingSnapshotTransferCodec {
       }
       final cborBytes = result.asTypedList(resultLength.value).toList();
       _free(result.cast());
-      final object = cbor.decode(cborBytes);
-      if (object is! Map) {
-        throw const TransferPayloadException('CBOR-Payload ist kein Snapshot.');
+      try {
+        final object = cbor.decode(cborBytes);
+        if (object is Map) {
+          return TrackingSnapshot.fromJson(decodeCborMapWithStringKeys(object));
+        }
+      } on Object {
+        throw const TransferPayloadException('Ungültiger CBOR-Snapshot.');
       }
-      return TrackingSnapshot.fromJson(decodeCborMapWithStringKeys(object));
+      throw const TransferPayloadException('CBOR-Payload ist kein Snapshot.');
     } finally {
       calloc.free(packedPointer);
       calloc.free(passPointer);
@@ -174,7 +173,6 @@ final class GoTransferCodec extends TrackingSnapshotTransferCodec {
       utf8.encode(jsonEncode(snapshot.toJson())),
     );
     final cborBytes = Uint8List.fromList(cbor.encode(snapshot.toJson()));
-    final compressedLength = GZipCodec().encode(cborBytes).length;
     final payloadPointer = calloc<Uint8>(cborBytes.length);
     final idBytes = Uint8List.fromList(utf8.encode(transferId));
     final idPointer = calloc<Uint8>(idBytes.length);
@@ -207,7 +205,6 @@ final class GoTransferCodec extends TrackingSnapshotTransferCodec {
         bytes,
         jsonLength: jsonBytes.length,
         cborLength: cborBytes.length,
-        compressedLength: compressedLength,
         chunkSize: chunkSize,
       );
     } finally {
@@ -222,7 +219,6 @@ final class GoTransferCodec extends TrackingSnapshotTransferCodec {
     List<int> bytes, {
     required int jsonLength,
     required int cborLength,
-    required int compressedLength,
     required int chunkSize,
   }) {
     if (bytes.length < 4) {
@@ -249,7 +245,10 @@ final class GoTransferCodec extends TrackingSnapshotTransferCodec {
       chunks: chunks,
       jsonLength: jsonLength,
       cborLength: cborLength,
-      compressedLength: compressedLength,
+      compressedLength: chunks.fold<int>(
+        0,
+        (sum, chunk) => sum + chunk.cipherText.length,
+      ),
       chunkSize: chunkSize,
     );
   }

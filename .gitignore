@@ -13,17 +13,36 @@
 migrate_working_dir/
 
 /AGENT/
+.agents/
+.agent/
+AGENTS.md
+.codex/
+/skills-lock.json
+.codegraph/
+.vscode/
+.flutter-plugins
+**/.gradle/
+**/.cxx/
+
+/assets/*
+!/assets/fonts/
+!/assets/rive/
+!/assets/refer/
+/assets/refer/*
+!/assets/refer/construction_of_multilayered_qr_codes_utilizing_partitions_of_positive_integers-1527170752.pdf
+!/assets/screens/
+/assets/screens/*
+!/assets/screens/homescreen.png
+!/assets/screens/erfassebscreeb.png
+!/assets/screens/ZyklusverlaufScreen.png
+!/assets/screens/Sicherer Transfer zwischen Geräten.png
+!/assets/screens/Datenübertragung erfolgreich abgeschlossen.png
 
 # IntelliJ related
 *.iml
 *.ipr
 *.iws
 .idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/

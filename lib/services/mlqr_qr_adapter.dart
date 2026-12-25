@@ -22,13 +22,29 @@ class MlqrQrAdapter {
       }
     }
     try {
-      final result = Decoder().decode(bits, hints: DecodeHints());
-      // rawBytes are QR data codewords, not the original payload!
-      final segments = result.byteSegments;
-      if (segments == null) {
-        throw const MlqrDecodeException('Die Ebene enthält keine Byte-Pakete.');
+      // Go may encode a single packet using numeric, alphanumeric and byte
+      // segments. Latin-1 preserves the byte values and their original order.
+      final hints = DecodeHints()
+        ..put(DecodeHintType.characterSet, 'ISO-8859-1');
+      final result = Decoder().decode(bits, hints: hints);
+      // zxing2 0.2.4 passes signed Int8 values to its Latin-1 decoder,
+      // leaving one replacement character for each byte above 0x7f.
+      final highBytes = (result.byteSegments ?? [])
+          .expand<int>((segment) => segment)
+          .where((byte) => byte < 0)
+          .iterator;
+      final packet = Uint8List(result.text.length);
+      for (var i = 0; i < packet.length; i++) {
+        final unit = result.text.codeUnitAt(i);
+        if (unit <= 255) {
+          packet[i] = unit;
+        } else if (unit == 0xfffd && highBytes.moveNext()) {
+          packet[i] = highBytes.current.toUnsigned(8);
+        } else {
+          throw const MlqrDecodeException('Ungültige Zeichen im QR-Paket.');
+        }
       }
-      return Uint8List.fromList([for (final segment in segments) ...segment]);
+      return packet;
     } on ReaderException {
       throw const MlqrDecodeException(
         'Eine QR-Ebene konnte nicht gelesen werden.',
@@ -72,9 +88,8 @@ class MlqrQrAdapter {
             RGBLuminanceSource(image.width, image.height, pixels),
           ),
         );
-        final found = Detector(
-          binary.getBlackMatrix(),
-        ).detect(hints: DecodeHints()..put(DecodeHintType.tryHarder));
+        final found = Detector(binary.getBlackMatrix())
+            .detect(hints: DecodeHints()..put(DecodeHintType.tryHarder));
         final dimension = found.bits.width;
         if (dimension < 21 || dimension > 177 || dimension % 4 != 1) continue;
         final bottomLeft = found.points[0];

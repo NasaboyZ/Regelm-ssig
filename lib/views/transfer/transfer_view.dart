@@ -78,8 +78,8 @@ class TransferView extends StatelessWidget {
           )
         : TransferFailed(
             reason: TransferFailureReason.incomplete,
-            receivedCodeCount: 9,
-            expectedCodeCount: 12,
+            receivedChunkCount: 9,
+            expectedChunkCount: 12,
           );
     final action = await Navigator.of(context).push<TransferResultAction>(
       MaterialPageRoute(
@@ -167,8 +167,7 @@ class TransferView extends StatelessWidget {
               text:
                   '1. Wähle auf deinem bisherigen Gerät „Von diesem Gerät senden“.\n\n'
                   '2. Wähle auf deinem neuen Gerät „Auf diesem Gerät empfangen“.\n\n'
-                  '3. Scanne mit dem neuen Gerät die QR-Codes auf dem bisherigen Gerät.\n\n'
-                  'Die Daten werden im aktuellen Entwicklungsmodus ohne Passphrase übertragen und erst nach vollständigem Empfang importiert.',
+                  '3. Scanne mit dem neuen Gerät die QR-Codes auf dem bisherigen Gerät.',
             ),
             const Divider(height: 1),
             const _TransferExplanation(
@@ -177,9 +176,8 @@ class TransferView extends StatelessWidget {
               color: Color(0xFF857995),
               background: Color(0xFFEDE8F1),
               text:
-                  'Die lokale Speicherung bleibt verschlüsselt. Der aktuelle '
-                  'Entwicklungsmodus überträgt die QR-Payload jedoch ohne '
-                  'Passphrase. Biometrische Freigabe folgt später.',
+                  'Die App speichert deine Daten lokal verschlüsselt. '
+                  'Die QR-Codes enthalten die Daten unverschlüsselt.',
             ),
             const Divider(height: 1),
             const SizedBox(height: 24),

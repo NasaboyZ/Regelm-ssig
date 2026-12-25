@@ -6,15 +6,22 @@ import '../services/rive_app_artboards.dart';
 
 const startupPaper = Color(0xFFFDFBF7);
 
+Future<rive.File?> _loadStartupArtboard() =>
+    loadRiveAppArtboards('assets/rive/onboarding.riv');
+
 class StartupArtboard extends StatefulWidget {
   const StartupArtboard({
     super.key,
     required this.onComplete,
     required this.fallback,
+    this.loadArtboard = _loadStartupArtboard,
+    this.allowAnimationStart = true,
   });
 
   final VoidCallback onComplete;
   final Widget fallback;
+  final Future<rive.File?> Function() loadArtboard;
+  final bool allowAnimationStart;
 
   @override
   State<StartupArtboard> createState() => _StartupArtboardState();
@@ -24,7 +31,6 @@ class _StartupArtboardState extends State<StartupArtboard> {
   rive.File? _file;
   rive.RiveWidgetController? _controller;
   rive.ViewModelInstance? _bindings;
-  bool _unavailable = false;
   bool _completed = false;
   int _step = 0;
 
@@ -39,15 +45,12 @@ class _StartupArtboardState extends State<StartupArtboard> {
     rive.RiveWidgetController? controller;
     rive.ViewModelInstance? bindings;
     try {
-      file = await loadRiveAppArtboards('assets/rive/onboarding.riv');
-      if (!mounted) {
+      file = await widget.loadArtboard();
+      if (!mounted || !widget.allowAnimationStart) {
         file?.dispose();
         return;
       }
-      if (file == null) {
-        setState(() => _unavailable = true);
-        return;
-      }
+      if (file == null) return;
       controller = rive.RiveWidgetController(
         file,
         artboardSelector: rive.ArtboardSelector.byName('Onboarding'),
@@ -83,7 +86,6 @@ class _StartupArtboardState extends State<StartupArtboard> {
       bindings?.dispose();
       file?.dispose();
       debugPrint('Rive-Onboarding konnte nicht geladen werden: $error');
-      if (mounted) setState(() => _unavailable = true);
     }
   }
 
@@ -116,8 +118,8 @@ class _StartupArtboardState extends State<StartupArtboard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_unavailable) return widget.fallback;
     final controller = _controller;
+    if (controller == null) return widget.fallback;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: PopScope(
@@ -127,41 +129,39 @@ class _StartupArtboardState extends State<StartupArtboard> {
         },
         child: Scaffold(
           backgroundColor: startupPaper,
-          body: controller == null
-              ? const SizedBox.expand()
-              : Center(
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(
-                      width: 402,
-                      height: 874,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: rive.RiveWidget(
-                              controller: controller,
-                              fit: rive.Fit.fill,
-                            ),
-                          ),
-                          if (_step >= 1)
-                            _control(
-                              const Rect.fromLTWH(24, 760, 354, 74),
-                              const ValueKey('startup-next'),
-                              _step == 3 ? 'Regelmässig starten' : 'Weiter',
-                              _next,
-                            ),
-                          if (_step >= 2)
-                            _control(
-                              const Rect.fromLTWH(20, 53, 53, 53),
-                              const ValueKey('startup-back'),
-                              'Zurück',
-                              _back,
-                            ),
-                        ],
+          body: Center(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(
+                width: 402,
+                height: 874,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: rive.RiveWidget(
+                        controller: controller,
+                        fit: rive.Fit.fill,
                       ),
                     ),
-                  ),
+                    if (_step >= 1)
+                      _control(
+                        const Rect.fromLTWH(24, 760, 354, 74),
+                        const ValueKey('startup-next'),
+                        _step == 3 ? 'Regelmässig starten' : 'Weiter',
+                        _next,
+                      ),
+                    if (_step >= 2)
+                      _control(
+                        const Rect.fromLTWH(20, 53, 53, 53),
+                        const ValueKey('startup-back'),
+                        'Zurück',
+                        _back,
+                      ),
+                  ],
                 ),
+              ),
+            ),
+          ),
         ),
       ),
     );

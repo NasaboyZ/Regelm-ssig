@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/models/tracking_catalog.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
@@ -61,7 +60,6 @@ void main() {
   late RecordViewModel vm;
   final today = DateTime(2026, 9, 18);
   setUp(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     storage = MemoryStorage();
     repository = TrackingRepository(storage);
     reminders = FakeReminders();
@@ -552,9 +550,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.5)),
             child: child!,
           ),
           home: RecordView(viewModel: vm),

@@ -1,18 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/dependencies.dart';
 import 'package:regelmaessig/main.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/viewmodels/startup_view_model.dart';
-import 'package:regelmaessig/widgets/bottom_navigation_bar.dart';
 import 'package:regelmaessig/views/transfer/transfer_flow_view.dart';
+import 'package:regelmaessig/views/transfer/transfer_receive_view.dart';
+import 'package:regelmaessig/widgets/bottom_navigation_bar.dart';
+import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
 
 void main() {
   setUp(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
     configureDependencies(
       trackingStorage: DemoTrackingStorage(TrackingSnapshot()),
     );
@@ -89,13 +89,79 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    await tester.binding.setSurfaceSize(const Size(390, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Datenübertragung'));
     await tester.pumpAndSettle();
     expect(find.byType(TransferFlowView), findsOneWidget);
     expect(find.byType(AppBottomNavigationBar), findsNothing);
-    await tester.ensureVisible(find.text('Zurück zur Übersicht'));
+    expect(find.text('Zyklusdaten übertragen'), findsOneWidget);
+    expect(find.text('Daten empfangen'), findsNothing);
+    expect(find.byType(TransferReceiveView), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    final next = find.text('Weiter');
+    await tester.ensureVisible(next);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Zurück zur Übersicht'));
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Zyklusdaten übertragen'), findsNothing);
+    expect(find.text('Daten empfangen'), findsOneWidget);
+    expect(find.byType(TransferReceiveView), findsNothing);
+
+    await tester.tap(find.text('Daten senden'));
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 2),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Daten empfangen'), findsNothing);
+    expect(find.text('Dein QR-Code'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(
+      find
+          .text(
+            'Öffne den Scanner auf deinem Gerät und richte ihn auf diesen Code.',
+          )
+          .hitTestable(),
+      findsOneWidget,
+    );
+    final raster = find.byType(MlqrRasterView);
+    expect(raster, findsOneWidget);
+    final qrPaint = find.descendant(
+      of: raster,
+      matching: find.byType(CustomPaint),
+    );
+    expect(tester.getSize(qrPaint).width, greaterThan(330));
+    expect(qrPaint.hitTestable(), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Multi-Layer-QR-Code mit Transferdaten'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    final backToRoles = find.text('Zur Rollenauswahl');
+    expect(backToRoles.hitTestable(), findsOneWidget);
+    final backArrow = find.byTooltip('Zurück');
+    expect(
+      tester.getTopLeft(backArrow).dy,
+      lessThan(tester.getTopLeft(qrPaint).dy),
+    );
+    await tester.tap(backArrow);
+    await tester.pumpAndSettle();
+    expect(find.text('Was möchtest du tun?'), findsOneWidget);
+    await tester.tap(find.text('Daten senden'));
+    await tester.pumpAndSettle();
+    expect(raster, findsOneWidget);
+    await tester.tap(backToRoles);
+    await tester.pumpAndSettle();
+    expect(find.text('Was möchtest du tun?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    expect(find.text('Zyklusdaten übertragen'), findsOneWidget);
+    await tester.tap(find.byTooltip('Zurück'));
     await tester.pumpAndSettle();
     expectSelected(0);
   });

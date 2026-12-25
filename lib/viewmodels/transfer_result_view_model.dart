@@ -17,12 +17,9 @@ class TransferResultViewModel {
       : 'Übertragung nicht abgeschlossen';
 
   String get description => switch (result) {
-    TransferCodeRead() =>
-      'Alle Nutzdatenebenen dieses Codes wurden aus dem Kamerabild zurückgewonnen.',
-    TransferFailed(reason: TransferFailureReason.cameraPermissionDenied) =>
-      'Bitte erlaube den Kamerazugriff in den Geräteeinstellungen und versuche es erneut.',
-    TransferFailed(reason: TransferFailureReason.cameraUnavailable) =>
-      'Die Kamera konnte nicht gestartet werden. Schliess andere Kamera-Apps und versuche es erneut.',
+    TransferCodeRead() => 'Alle Nutzdatenebenen dieses Codes wurden aus dem Kamerabild zurückgewonnen.',
+    TransferFailed(reason: TransferFailureReason.cameraPermissionDenied) => 'Bitte erlaube den Kamerazugriff in den Geräteeinstellungen und versuche es erneut.',
+    TransferFailed(reason: TransferFailureReason.cameraUnavailable) => 'Die Kamera konnte nicht gestartet werden. Schliess andere Kamera-Apps und versuche es erneut.',
     TransferSucceeded() =>
       'Deine Daten wurden geprüft und auf diesem Gerät wiederhergestellt.',
     TransferFailed(reason: TransferFailureReason.incomplete) =>
@@ -32,8 +29,8 @@ class TransferResultViewModel {
       'Die QR-Codes konnten nicht zuverlässig gelesen werden. '
           'Bitte halte beide Geräte ruhig und versuche es erneut.',
     TransferFailed(reason: TransferFailureReason.verificationFailed) =>
-      'Die empfangenen Daten konnten nicht sicher geprüft oder entschlüsselt '
-          'werden. Prüfe deine Passphrase und versuche es erneut.',
+      'Die empfangenen Daten konnten nicht geprüft werden. '
+          'Starte die Übertragung auf beiden Geräten erneut.',
     TransferFailed(reason: TransferFailureReason.importFailed) =>
       'Die empfangenen Daten konnten auf diesem Gerät nicht gespeichert werden. '
           'Bitte versuche es erneut.',
@@ -50,7 +47,7 @@ class TransferResultViewModel {
 
   String get verificationLabel => switch (result) {
     TransferCodeRead() => 'Alle Nutzdatenebenen dekodiert',
-    TransferSucceeded() => 'Integritätsprüfung erfolgreich',
+    TransferSucceeded() => 'Alle Datenpakete empfangen',
     TransferFailed(reason: TransferFailureReason.verificationFailed) =>
       'Datenprüfung nicht erfolgreich',
     TransferFailed(reason: TransferFailureReason.importFailed) =>
@@ -72,9 +69,9 @@ class TransferResultViewModel {
       '1 Multi-Layer-QR-Code · ${decoded.packets.length} Datenebenen · ${decoded.dummyCount} Füllebenen',
     TransferSucceeded(:final codeCount) =>
       '$codeCount von $codeCount Codes empfangen',
-    TransferFailed(:final receivedCodeCount, :final expectedCodeCount)
-        when receivedCodeCount != null && expectedCodeCount != null =>
-      '$receivedCodeCount von $expectedCodeCount Codes empfangen',
+    TransferFailed(:final receivedChunkCount, :final expectedChunkCount)
+        when receivedChunkCount != null && expectedChunkCount != null =>
+      '$receivedChunkCount von $expectedChunkCount Paketen empfangen',
     TransferFailed() => 'Keine bestätigte Codeanzahl verfügbar',
   };
 
