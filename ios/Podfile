@@ -43,5 +43,18 @@ post_install do |installer|
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
     end
+
+    next unless target.name == 'SQLCipher'
+
+    target.source_build_phase.files.each do |source|
+      next unless source.file_ref.path == 'sqlite3.c'
+
+      # Darwin definiert MIN/MAX. SQLite übernimmt sie, wenn der Header zuerst geladen wird.
+      # Auf iOS ist gethostuuid bereits im Plattformzweig von SQLite deaktiviert.
+      flags = %w[-include sys/param.h -DHAVE_GETHOSTUUID=0]
+      # Bekannte Diagnosen der von sqflite_sqlcipher eingebundenen C-Datei.
+      flags += %w[-Wno-shorten-64-to-32 -Wno-strict-prototypes -Wno-comma -Wno-unreachable-code]
+      source.settings['COMPILER_FLAGS'] = [source.settings['COMPILER_FLAGS'], *flags].join(' ')
+    end
   end
 end
