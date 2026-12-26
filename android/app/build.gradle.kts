@@ -8,7 +8,7 @@ val nativeOutput = layout.buildDirectory.dir("generated/transfer/jniLibs")
 val transferModule = rootProject.file("../native/transferengine")
 
 android {
-    sourceSets.getByName("main").jniLibs.srcDir(nativeOutput)
+    sourceSets.getByName("main").jniLibs.srcDir(nativeOutput.get().asFile)
     namespace = "ch.regelmaessig.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
