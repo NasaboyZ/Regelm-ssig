@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../models/mlqr_code.dart';
-import '../services/mlqr_encoder_service.dart';
+import 'package:regelmaessig/models/mlqr_code.dart';
+import 'package:regelmaessig/services/mlqr_encoder_service.dart';
 
 class MlqrDemoViewModel extends ChangeNotifier {
   MlqrDemoViewModel({this.encoder = const MlqrEncoderService()}) {

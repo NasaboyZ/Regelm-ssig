@@ -200,7 +200,10 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (context) => Scaffold(
           appBar: AppBar(),
-          body: SettingsView(trackingRepository: _tracking),
+          body: SettingsView(
+            trackingRepository: _tracking,
+            reminders: _reminders,
+          ),
         ),
       ),
     );

@@ -8,6 +8,7 @@ import '../../viewmodels/transfer_send_view_model.dart';
 import '../../viewmodels/transfer_receive_view_model.dart';
 import '../../repositories/tracking_repository.dart';
 import 'transfer_receive_view.dart';
+import 'transfer_passphrase_dialog.dart';
 import '../../widgets/transfer/transfer_illustration.dart';
 import 'transfer_send_view.dart';
 import 'transfer_result_view.dart';
@@ -34,7 +35,12 @@ class TransferView extends StatelessWidget {
       );
       return;
     }
-    final viewModel = await TransferSendViewModel.fromRepository(repository);
+    final phrase = await requestTransferPassphrase(context, sending: true);
+    if (!context.mounted || phrase == null) return;
+    final viewModel = await TransferSendViewModel.fromRepository(
+      repository,
+      passphrase: phrase,
+    );
     if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -51,7 +57,11 @@ class TransferView extends StatelessWidget {
           builder: (_) => TransferReceiveView(
             viewModel:
                 receiveViewModelFactory?.call() ??
-                TransferReceiveViewModel(repository: trackingRepository),
+                TransferReceiveViewModel(
+                  repository: trackingRepository,
+                  requestPassphrase: () =>
+                      requestTransferPassphrase(context, sending: false),
+                ),
           ),
         ),
       );
@@ -177,7 +187,7 @@ class TransferView extends StatelessWidget {
               background: Color(0xFFEDE8F1),
               text:
                   'Die App speichert deine Daten lokal verschlüsselt. '
-                  'Die QR-Codes enthalten die Daten unverschlüsselt.',
+                  'Die QR-Codes enthalten die Daten verschlüsselt.',
             ),
             const Divider(height: 1),
             const SizedBox(height: 24),

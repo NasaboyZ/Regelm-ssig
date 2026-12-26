@@ -1,9 +1,9 @@
-import '../models/day_entry.dart';
-import '../models/period_entry.dart';
+import 'package:regelmaessig/models/day_entry.dart';
+import 'package:regelmaessig/models/period_entry.dart';
 
 /// Invented observations covering 365 calendar days, relative to [today].
 /// Fixed intervals make the expected forecast independently reproducible.
-TrackingSnapshot createCycleDemoData(DateTime today) {
+TrackingSnapshot createCycleFixture(DateTime today) {
   final end = localDay(today);
   final firstDay = addCalendarDays(end, -364);
   const lengths = [26, 28, 30, 27, 29, 28, 26, 30, 27, 29, 28, 31];

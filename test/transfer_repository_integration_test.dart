@@ -42,17 +42,17 @@ void main() {
       );
       final transfer = MlqrTransferService();
       final sequence = (await tester.runAsync(
-        () => transfer.encodeUnencryptedSnapshotForDevelopment(
+        () => transfer.encodeEncryptedSnapshot(
           sourceSnapshot,
+          passphrase: 'local test passphrase',
           transferId: 'integration-transfer',
           chunkSize: 5,
         ),
       ))!;
       final protectedSequence = (await tester.runAsync(
-        () => transfer.encodeEncryptedSnapshot(
+        () => transfer.encodeUnencryptedSnapshotForDevelopment(
           sourceSnapshot,
-          transferId: 'protected-transfer',
-          passphrase: 'local test passphrase',
+          transferId: 'rejected-plaintext',
         ),
       ))!;
       final decoder = const MlqrDecoderService();
@@ -88,6 +88,8 @@ void main() {
                           source: camera,
                           repository: repository,
                           confirmImport: confirm,
+                          requestPassphrase: () async =>
+                              'local test passphrase',
                           decode: (_) async => frames[index++],
                         ),
                       ),
@@ -142,6 +144,9 @@ void main() {
           await tester.pump();
         }
         for (var i = 0; i < 30 && find.text(label).evaluate().isEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
           await tester.pump(const Duration(milliseconds: 50));
         }
         await tester.pumpAndSettle();

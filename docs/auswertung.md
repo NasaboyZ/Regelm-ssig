@@ -7,7 +7,7 @@ nicht anzeigen; keine echte Prognose behaupten.
 ## Grafische Zyklusübersicht für Linear
 
 Die Jahresdarstellung basiert auf den erfundenen Demo-Daten aus
-`lib/debug/cycle_demo_data.dart`. Sie zeigt zwölf vollständige Zyklen vom 04.11.2025 bis zum
+`test/support/cycle_fixture.dart`. Sie zeigt zwölf vollständige Zyklen vom 04.11.2025 bis zum
 28.10.2026 auf einer gemeinsamen Zeitachse.
 
 ![Grafische Jahresübersicht der Demo-Zyklen](entwicklung/diagramme/zyklus-jahresuebersicht.svg)

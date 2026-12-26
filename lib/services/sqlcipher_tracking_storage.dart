@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
@@ -27,7 +28,7 @@ class SqlCipherTrackingStorage implements TrackingStorage {
     : _resolvePath = (() async =>
           p.join(await getDatabasesPath(), 'regelmaessig_tracking.db')),
       _resolveKeys = DeviceTrackingKeys.load,
-      _importLegacy = true;
+      _importLegacy = kDebugMode;
 
   static const _keyCheck = 'regelmaessig-tracking-data-key-v1';
   final Future<String> Function() _resolvePath;

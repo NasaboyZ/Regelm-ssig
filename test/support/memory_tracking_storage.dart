@@ -1,9 +1,9 @@
-import '../models/day_entry.dart';
-import '../services/tracking_storage.dart';
+import 'package:regelmaessig/models/day_entry.dart';
+import 'package:regelmaessig/services/tracking_storage.dart';
 
 /// Session-only storage: demo edits never touch the normal database.
-class DemoTrackingStorage implements TrackingStorage {
-  DemoTrackingStorage(this._snapshot);
+class MemoryTrackingStorage implements TrackingStorage {
+  MemoryTrackingStorage(this._snapshot);
 
   TrackingSnapshot _snapshot;
 

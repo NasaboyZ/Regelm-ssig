@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:regelmaessig/debug/cycle_demo_data.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/services/go_mlqr_renderer.dart';
@@ -13,13 +11,15 @@ import 'package:regelmaessig/viewmodels/transfer_send_view_model.dart';
 import 'package:regelmaessig/views/transfer/transfer_send_view.dart';
 import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
 
+import 'support/cycle_fixture.dart';
+import 'support/memory_tracking_storage.dart';
 import 'support/qr_test_raster.dart';
 
 void main() {
   testWidgets('365 days survive the timed display and image decoder', (
     tester,
   ) async {
-    final demo = createCycleDemoData(DateTime(2026, 12, 31));
+    final demo = createCycleFixture(DateTime(2026, 12, 31));
     final days = <DateTime, DayEntry>{};
     for (var i = 0; i < 365; i++) {
       final date = DateTime(2026, 1, i + 1);
@@ -30,10 +30,13 @@ void main() {
       periods: demo.periods,
       forecastConsent: demo.forecastConsent,
     );
-    final sender = TrackingRepository(DemoTrackingStorage(year));
+    final sender = TrackingRepository(MemoryTrackingStorage(year));
     addTearDown(sender.dispose);
     final model = (await tester.runAsync(
-      () => TransferSendViewModel.fromRepository(sender),
+      () => TransferSendViewModel.fromRepository(
+        sender,
+        passphrase: 'Jahrestest Ümlaut 🔒',
+      ),
     ))!;
     final service = MlqrTransferService();
     if (const String.fromEnvironment('TRANSFER_ENGINE_LIBRARY').isNotEmpty) {
@@ -73,7 +76,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     final chunks = groups.expand((group) => group);
     expect(
-      chunks.every((c) => !c.encrypted && c.total == sequence.chunkCount),
+      chunks.every((c) => c.encrypted && c.total == sequence.chunkCount),
       isTrue,
     );
     expect(
@@ -94,7 +97,10 @@ void main() {
     received.acceptAll(groups.first);
     expect(received.isComplete, isTrue);
     final restored = (await tester.runAsync(
-      () => service.payloadCodec.decodeSnapshot(received.orderedChunks),
+      () => service.payloadCodec.decodeSnapshot(
+        received.orderedChunks,
+        passphrase: 'Jahrestest Ümlaut 🔒',
+      ),
     ))!;
     if (service.payloadCodec is GoTransferCodec) {
       const passphrase = 'Erfundene Passphrase für den lokalen Test';

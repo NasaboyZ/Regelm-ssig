@@ -2,17 +2,12 @@
 
 ## Testen
 
-Die frühere separate MLQR-Demo-Startdatei wurde entfernt. MLQR wird jetzt nur
-noch innerhalb der vollständigen Zyklus-Demo getestet:
-
-```sh
-flutter run -t lib/main_cycle_demo.dart
-```
+Die App startet mit `flutter run`.
 
 Für reine Encoder- und Decoder-Prüfungen werden die automatisierten Tests
 verwendet. Sie verwenden feste UTF-8-Testtexte und keine echten Gesundheitsdaten.
 In der normalen App kann „Datentransfer → Von diesem Gerät senden“ eine
-komprimierte Snapshot-Sequenz ohne Passphrase erzeugen. Die Chunks werden auf
+komprimierte Snapshot-Sequenz mit Passphrase erzeugen. Die Chunks werden auf
 mehrere MLQR-Bilder verteilt und automatisch weitergeschaltet. „Auf diesem Gerät
 empfangen“ öffnet den Kamera-Scanner; vollständige MLQR-Codes werden erkannt,
 ihre Chunks sitzungsbezogen gesammelt und erst nach vollständiger Prüfung in die

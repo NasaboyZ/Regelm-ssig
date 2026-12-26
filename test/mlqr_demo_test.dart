@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:regelmaessig/debug/mlqr_demo_app.dart';
-import 'package:regelmaessig/viewmodels/mlqr_demo_view_model.dart';
 import 'package:regelmaessig/widgets/transfer/mlqr_raster_view.dart';
+
+import 'support/mlqr_demo_app.dart';
+import 'support/mlqr_demo_view_model.dart';
 
 void main() {
   test('Demo keeps the seven-layer paper comparison available', () {

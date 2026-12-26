@@ -7,6 +7,7 @@ import '../../viewmodels/transfer_receive_view_model.dart';
 import '../../viewmodels/transfer_result_view_model.dart';
 import '../../viewmodels/transfer_send_view_model.dart';
 import 'transfer_receive_view.dart';
+import 'transfer_passphrase_dialog.dart';
 import 'transfer_send_view.dart';
 
 class TransferFlowView extends StatelessWidget {
@@ -86,10 +87,14 @@ class _TransferRoleView extends StatelessWidget {
   final TransferReceiveViewModel Function(Future<bool> Function())? receiver;
 
   Future<void> _open(BuildContext context, {required bool sending}) async {
+    final phrase = sending
+        ? await requestTransferPassphrase(context, sending: true)
+        : null;
+    if (!context.mounted || (sending && phrase == null)) return;
     final imported = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => sending
-            ? _TransferSendPage(repository: repository)
+            ? _TransferSendPage(repository: repository, passphrase: phrase!)
             : _TransferReceivePage(repository: repository, receiver: receiver),
       ),
     );
@@ -111,7 +116,7 @@ class _TransferRoleView extends StatelessWidget {
         _TransferRoleTile(
           title: 'Daten senden',
           description:
-              'QR-Codes anzeigen. Sie enthalten deine Daten unverschlüsselt.',
+              'QR-Codes anzeigen. Sie enthalten deine Daten verschlüsselt.',
           icon: Icons.qr_code_2,
           onTap: () => _open(context, sending: true),
         ),
@@ -165,7 +170,8 @@ class _TransferRoleTile extends StatelessWidget {
 }
 
 class _TransferSendPage extends StatefulWidget {
-  const _TransferSendPage({required this.repository});
+  const _TransferSendPage({required this.repository, required this.passphrase});
+  final String passphrase;
 
   final TrackingRepository repository;
 
@@ -177,7 +183,10 @@ class _TransferSendPageState extends State<_TransferSendPage> {
   late Future<TransferSendViewModel> _sending = _prepareCode();
 
   Future<TransferSendViewModel> _prepareCode() =>
-      TransferSendViewModel.fromRepository(widget.repository);
+      TransferSendViewModel.fromRepository(
+        widget.repository,
+        passphrase: widget.passphrase,
+      );
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
@@ -248,6 +257,8 @@ class _TransferReceivePageState extends State<_TransferReceivePage> {
           TransferReceiveViewModel(
             repository: widget.repository,
             confirmImport: _confirmImport,
+            requestPassphrase: () =>
+                requestTransferPassphrase(context, sending: false),
           ),
       onResult: _complete,
     );

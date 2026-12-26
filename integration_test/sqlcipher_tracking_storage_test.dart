@@ -15,6 +15,8 @@ import 'package:regelmaessig/models/tracking_catalog.dart';
 import 'package:regelmaessig/models/mlqr_camera_frame.dart';
 import 'package:regelmaessig/models/transfer_result.dart';
 import 'package:regelmaessig/services/mlqr_transfer_service.dart';
+import 'package:regelmaessig/services/go_transfer_codec.dart';
+import 'package:regelmaessig/services/go_mlqr_renderer.dart';
 import 'package:regelmaessig/services/mlqr_decoder_service.dart';
 import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
 
@@ -62,6 +64,11 @@ Future<void> _tapCalm(WidgetTester tester) async {
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  test('Android loads the packaged native transfer codec and renderer', () {
+    final transfer = MlqrTransferService();
+    expect(transfer.payloadCodec, isA<GoTransferCodec>());
+    expect(transfer.renderer, isA<GoMlqrRenderer>());
+  }, skip: !Platform.isAndroid);
   const testKey = 'integration-test-only-key';
   final day = DateTime(2026, 9, 18);
   late Directory directory;
@@ -457,11 +464,11 @@ void main() {
       final incoming = TrackingSnapshot(
         days: {importedDay: DayEntry(date: importedDay, note: 'QR-Test')},
       );
-      final sequence = await MlqrTransferService()
-          .encodeUnencryptedSnapshotForDevelopment(
-            incoming,
-            transferId: 'device-import',
-          );
+      final sequence = await MlqrTransferService().encodeEncryptedSnapshot(
+        incoming,
+        passphrase: 'device integration fixture',
+        transferId: 'device-import',
+      );
       final decoded = sequence.codes
           .map(
             (code) => const MlqrDecoderService().decodeRaster(
@@ -475,6 +482,7 @@ void main() {
         source: camera,
         repository: repository,
         confirmImport: () async => true,
+        requestPassphrase: () async => 'device integration fixture',
         decode: (_) async => decoded.current,
       );
       addTearDown(receiver.dispose);

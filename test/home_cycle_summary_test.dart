@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:regelmaessig/debug/cycle_demo_data.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/services/cycle_calculation_service.dart';
 import 'package:regelmaessig/widgets/cycle/cycle_summary_card.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/viewmodels/home_view_model.dart';
 import 'package:regelmaessig/views/home/home_view.dart';
+
+import 'support/cycle_fixture.dart';
+import 'support/memory_tracking_storage.dart';
 
 void main() {
   Future<void> showHome(WidgetTester tester) async {
@@ -17,7 +18,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final today = DateTime(2026, 10, 3);
     final repository = TrackingRepository(
-      DemoTrackingStorage(createCycleDemoData(today)),
+      MemoryTrackingStorage(createCycleFixture(today)),
     );
     final model = HomeViewModel(repository: repository, clock: () => today);
     addTearDown(model.dispose);
@@ -72,7 +73,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final today = DateTime(2026, 10, 3);
     final summary = const CycleCalculationService().calculate(
-      createCycleDemoData(today),
+      createCycleFixture(today),
       today,
     );
     await tester.pumpWidget(

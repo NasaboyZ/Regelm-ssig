@@ -12,7 +12,7 @@ import (
 	"regelmaessig/native/transferengine/internal/logging"
 )
 
-var engine = transfer.NewEngine(logging.NewDebug())
+var engine = transfer.NewEngine(logging.NewDiscard())
 
 // Input format: u32 packet count, followed by repeated u32 byte length + bytes.
 // The result is a versioned binary response containing display rasters.

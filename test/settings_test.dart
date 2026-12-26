@@ -1,13 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:regelmaessig/debug/demo_tracking_storage.dart';
 import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/views/settings/settings_view.dart';
 
+import 'support/memory_tracking_storage.dart';
+
 void main() {
   testWidgets('clears local data after confirmation', (tester) async {
-    final storage = DemoTrackingStorage(
+    final storage = MemoryTrackingStorage(
       TrackingSnapshot(
         days: {
           DateTime(2026, 11, 22): DayEntry(
