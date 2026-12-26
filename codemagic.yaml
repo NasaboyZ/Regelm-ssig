@@ -18,7 +18,9 @@ definitions:
         go test -race ./...
         bash scripts/build_native.sh host "$CM_BUILD_DIR/build/native-host"
         cd "$CM_BUILD_DIR"
-        flutter test --no-pub --dart-define=TRANSFER_ENGINE_LIBRARY="$PWD/build/native-host/libregelmaessig_transfer.so" test/year_transfer_test.dart
+        extension=so
+        if [[ "$(uname -s)" == Darwin ]]; then extension=dylib; fi
+        flutter test --no-pub --dart-define=TRANSFER_ENGINE_LIBRARY="$PWD/build/native-host/libregelmaessig_transfer.$extension" test/year_transfer_test.dart
     - &device
       name: Android integration, signed builds and offline launch
       script: |
@@ -52,7 +54,7 @@ definitions:
 workflows:
   android-bundle:
     name: Signed Android bundle for first upload
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     max_build_duration: 120
     environment: &environment
       flutter: 3.50.1
@@ -61,9 +63,14 @@ workflows:
         - regelmaessig_upload
       vars:
         GOTOOLCHAIN: go1.27.3
-    scripts: &scripts
+    scripts:
       - *checks
-      - *device
+      - name: Build and verify signed Play artifacts
+        script: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          bash tool/build_play_release.sh
     artifacts: &artifacts
       - build/app/outputs/bundle/release/*.aab
       - build/app/outputs/flutter-apk/app-release.apk
@@ -75,7 +82,9 @@ workflows:
       <<: *environment
       groups:
         - google_play
-    scripts: *scripts
+    scripts:
+      - *checks
+      - *device
     artifacts: *artifacts
     publishing:
       google_play:

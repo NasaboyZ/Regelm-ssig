@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import '../models/day_entry.dart';
 import '../models/mlqr_code.dart';
 import '../models/mlqr_decoded.dart';
-import '../models/period_entry.dart';
 import 'mlqr_decoder_service.dart';
 import 'mlqr_encoder_service.dart';
 import 'go_mlqr_renderer.dart';
@@ -229,27 +228,6 @@ class MlqrTransferService {
     Iterable<MlqrDecoded> decodedCodes,
   ) async {
     return payloadCodec.decodeSnapshot(_chunksFromDecodedCodes(decodedCodes));
-  }
-
-  TrackingSnapshot mergeIncomingSnapshot(
-    TrackingSnapshot existing,
-    TrackingSnapshot incoming,
-  ) {
-    final days = <DateTime, DayEntry>{...existing.days, ...incoming.days};
-    final categories = <String, String>{
-      ...existing.categories,
-      ...incoming.categories,
-    };
-    final periodsById = <String, PeriodEntry>{
-      for (final period in existing.periods) period.id: period,
-      for (final period in incoming.periods) period.id: period,
-    };
-    return TrackingSnapshot(
-      days: days,
-      categories: categories,
-      periods: periodsById.values.toList(),
-      forecastConsent: incoming.forecastConsent,
-    );
   }
 
   Future<TrackingSnapshot> decodeSnapshotFromMlqrCodes(

@@ -1,20 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/transfer_result.dart';
+import '../../models/tracking_import.dart';
 import '../../repositories/tracking_repository.dart';
 import '../../theme/tracking_design.dart';
 import '../../viewmodels/transfer_receive_view_model.dart';
 import '../../viewmodels/transfer_result_view_model.dart';
 import '../../viewmodels/transfer_send_view_model.dart';
 import 'transfer_receive_view.dart';
+import 'import_conflict_dialog.dart';
 import 'transfer_passphrase_dialog.dart';
 import 'transfer_send_view.dart';
+
+typedef TransferReceiverFactory = TransferReceiveViewModel Function(
+  Future<bool> Function() confirm,
+  ResolveImportConflict resolve,
+);
 
 class TransferFlowView extends StatelessWidget {
   const TransferFlowView({super.key, required this.repository, this.receiver});
 
   final TrackingRepository repository;
-  final TransferReceiveViewModel Function(Future<bool> Function())? receiver;
+  final TransferReceiverFactory? receiver;
 
   Future<void> _continue(BuildContext context) async {
     final imported = await Navigator.of(context).push<bool>(
@@ -84,7 +91,7 @@ class _TransferRoleView extends StatelessWidget {
   const _TransferRoleView({required this.repository, required this.receiver});
 
   final TrackingRepository repository;
-  final TransferReceiveViewModel Function(Future<bool> Function())? receiver;
+  final TransferReceiverFactory? receiver;
 
   Future<void> _open(BuildContext context, {required bool sending}) async {
     final phrase = sending
@@ -215,7 +222,7 @@ class _TransferReceivePage extends StatefulWidget {
   });
 
   final TrackingRepository repository;
-  final TransferReceiveViewModel Function(Future<bool> Function())? receiver;
+  final TransferReceiverFactory? receiver;
 
   @override
   State<_TransferReceivePage> createState() => _TransferReceivePageState();
@@ -227,11 +234,18 @@ class _TransferReceivePageState extends State<_TransferReceivePage> {
   void _complete(TransferResult result) {
     if (ModalRoute.isCurrentOf(context) != true) return;
     if (result is TransferSucceeded) {
+      if (result.reminderWarning case final warning?) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(warning)));
+      }
       Navigator.pop(context, true);
       return;
     }
     setState(() => _scanFailure = TransferResultViewModel(result: result));
   }
+
+  Future<ImportChoice> _resolve(String field, String local, String incoming) =>
+      resolveImportConflict(context, field, local, incoming);
 
   Future<bool> _confirmImport() async {
     if (!mounted || ModalRoute.isCurrentOf(context) != true) return false;
@@ -253,10 +267,11 @@ class _TransferReceivePageState extends State<_TransferReceivePage> {
     }
     return _ScanSession(
       create: () =>
-          widget.receiver?.call(_confirmImport) ??
+          widget.receiver?.call(_confirmImport, _resolve) ??
           TransferReceiveViewModel(
             repository: widget.repository,
             confirmImport: _confirmImport,
+            resolveConflict: _resolve,
             requestPassphrase: () =>
                 requestTransferPassphrase(context, sending: false),
           ),

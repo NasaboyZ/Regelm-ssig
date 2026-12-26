@@ -20,6 +20,7 @@ class TransferResultViewModel {
     TransferCodeRead() => 'Alle Nutzdatenebenen dieses Codes wurden aus dem Kamerabild zurückgewonnen.',
     TransferFailed(reason: TransferFailureReason.cameraPermissionDenied) => 'Bitte erlaube den Kamerazugriff in den Geräteeinstellungen und versuche es erneut.',
     TransferFailed(reason: TransferFailureReason.cameraUnavailable) => 'Die Kamera konnte nicht gestartet werden. Schliess andere Kamera-Apps und versuche es erneut.',
+    TransferSucceeded(reminderWarning: final warning?) => warning,
     TransferSucceeded() =>
       'Deine Daten wurden geprüft und auf diesem Gerät wiederhergestellt.',
     TransferFailed(reason: TransferFailureReason.incomplete) =>
