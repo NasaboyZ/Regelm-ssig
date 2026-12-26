@@ -2,8 +2,8 @@
 set -euo pipefail
 : "${CM_KEYSTORE_PATH:?}" "${CM_KEYSTORE_PASSWORD:?}" "${CM_KEY_ALIAS:?}" "${CM_KEY_PASSWORD:?}"
 number=$((PROJECT_BUILD_NUMBER + 1))
-flutter build apk --release --no-pub --build-number="$number"
-flutter build appbundle --release --no-pub --build-number="$number"
+flutter build apk --release --build-number="$number"
+flutter build appbundle --release --build-number="$number"
 apk=build/app/outputs/flutter-apk/app-release.apk
 aab=build/app/outputs/bundle/release/app-release.aab
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
