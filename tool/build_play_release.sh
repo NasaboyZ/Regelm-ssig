@@ -20,3 +20,20 @@ trap 'rm -f "$tool"' EXIT
 curl --fail --location --retry 3 -o "$tool" https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar
 echo "378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584  $tool" | shasum -a 256 -c -
 java -jar "$tool" dump config --bundle="$aab" | grep PAGE_ALIGNMENT_16K
+manifest_value() {
+  java -jar "$tool" dump manifest --bundle="$aab" --xpath="/manifest/@$1"
+}
+package=$(manifest_value package)
+version=$(manifest_value android:versionName)
+code=$(manifest_value android:versionCode)
+test "$package" = ch.regelmaessig.app
+test "$version" = "$(apkanalyzer manifest version-name "$apk")"
+test "$code" = "$number"
+fingerprint() {
+  awk '/SHA256:/ && !seen++ {print $2}'
+}
+expected=$(keytool -J-Duser.language=en -list -v -keystore "$CM_KEYSTORE_PATH" -storepass:env CM_KEYSTORE_PASSWORD -alias "$CM_KEY_ALIAS" | fingerprint)
+actual=$(keytool -J-Duser.language=en -printcert -jarfile "$aab" | fingerprint)
+test -n "$expected"
+test "$actual" = "$expected"
+printf 'Verified %s: %s %s (%s), upload certificate SHA-256 %s\n' "$aab" "$package" "$version" "$code" "$actual"
