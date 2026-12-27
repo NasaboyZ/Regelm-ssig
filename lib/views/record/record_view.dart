@@ -87,6 +87,7 @@ class _RecordViewState extends State<RecordView> {
     if (saved) {
       setState(() {
         _selectedCategory = null;
+        _showDays = false;
         _editingForm = false;
         _resetAppointment();
       });
@@ -136,6 +137,7 @@ class _RecordViewState extends State<RecordView> {
       setState(() {
         _resetAppointment();
         _selectedCategory = null;
+        _showDays = false;
         _editingForm = false;
       });
       return;
@@ -308,20 +310,25 @@ class _RecordViewState extends State<RecordView> {
                   alignment: category == null
                       ? Alignment.centerLeft
                       : Alignment.center,
-                  child: TextButton(
-                    key: const ValueKey('record-date'),
-                    onPressed: vm.canEdit
-                        ? () => setState(() => _showDays = !_showDays)
-                        : null,
-                    style: TextButton.styleFrom(
-                      foregroundColor: RecordColors.clay,
-                    ),
-                    child: Text(
-                      recordDateLabel(date),
-                      textAlign: TextAlign.center,
-                      style: recordDate,
-                    ),
-                  ),
+                  child: category == null
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(recordDateLabel(date), style: recordDate),
+                        )
+                      : TextButton(
+                          key: const ValueKey('record-date'),
+                          onPressed: vm.canEdit
+                              ? () => setState(() => _showDays = !_showDays)
+                              : null,
+                          style: TextButton.styleFrom(
+                            foregroundColor: RecordColors.clay,
+                          ),
+                          child: Text(
+                            recordDateLabel(date),
+                            textAlign: TextAlign.center,
+                            style: recordDate,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(width: 48),

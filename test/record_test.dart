@@ -353,6 +353,10 @@ void main() {
         ValueKey('tracking-dot-${dayKey(DateTime.now())}'),
       );
       expect(dot, findsNothing);
+      await tester.tap(find.text(recordDateLabel(date)));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(find.byKey(const ValueKey('record-day-strip')), findsNothing);
       await openMood(tester);
       await tester.tap(find.byKey(const ValueKey('record-date')));
       await tester.pumpAndSettle();

@@ -485,9 +485,7 @@ class _RecordRivePageState extends State<RecordRivePage> {
                   left: 80,
                   top: 54,
                   height: 44,
-                  child: TextButton(
-                    onPressed: vm.canEdit ? widget.onChooseDate : null,
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  child: Center(
                     child: Text(
                       recordDateLabel(vm.selectedDay),
                       style: recordDate,
