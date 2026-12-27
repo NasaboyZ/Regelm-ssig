@@ -126,7 +126,6 @@ class RecordRivePage extends StatefulWidget {
     required this.category,
     required this.viewModel,
     required this.onOpenCategory,
-    required this.onChooseDate,
     required this.onBack,
     required this.onSave,
     required this.onEditForm,
@@ -137,7 +136,6 @@ class RecordRivePage extends StatefulWidget {
   final TrackingCategory? category;
   final RecordViewModel viewModel;
   final ValueChanged<TrackingCategory> onOpenCategory;
-  final VoidCallback onChooseDate;
   final VoidCallback onBack;
   final VoidCallback onSave;
   final VoidCallback onEditForm;
@@ -219,7 +217,7 @@ class _RecordRivePageState extends State<RecordRivePage> {
           if (flag != null && flag.value != saved) flag.value = saved;
         }
       }
-      if (page == 8) _setString(bindings, 'note', vm.entry.note);
+      if (page == 8) _setString(bindings, 'note', '');
       if (page == 5) {
         final mood = vm.entry.selections['mood']?.lastOrNull;
         _setNumber(bindings, 'mood', _moodPose[mood] ?? 0);
@@ -347,25 +345,18 @@ class _RecordRivePageState extends State<RecordRivePage> {
   String _formatMeasurement(double value) =>
       value.toStringAsFixed(1).replaceAll('.', ',');
 
-  Future<void> _editValue(
+  Future<void> _editMeasurement(
     String field,
     String title,
     String initialValue,
   ) async {
     final text = await showDialog<String>(
       context: context,
-      builder: (context) => _RecordValueDialog(
-        field: field,
-        title: title,
-        initialValue: initialValue,
-      ),
+      builder: (context) =>
+          _MeasurementDialog(title: title, initialValue: initialValue),
     );
     if (!mounted || text == null || !vm.canEdit) return;
-    if (field == 'note') {
-      vm.setNote(text);
-    } else {
-      vm.setMeasurement(field, text);
-    }
+    vm.setMeasurement(field, text);
   }
 
   List<Widget> _measurementAreas(
@@ -399,7 +390,7 @@ class _RecordRivePageState extends State<RecordRivePage> {
       _action(
         Rect.fromCenter(center: Offset(201, centerY), width: 140, height: 56),
         '$title eingeben',
-        () => _editValue(field, title, raw),
+        () => _editMeasurement(field, title, raw),
       ),
       if (raw.isNotEmpty)
         _action(
@@ -501,11 +492,6 @@ class _RecordRivePageState extends State<RecordRivePage> {
                     saved: vm.hasSavedCategory(trackingCategories[i]),
                   ),
               ] else ...[
-                _action(
-                  const Rect.fromLTWH(118, 54, 167, 45),
-                  'Datum wählen',
-                  widget.onChooseDate,
-                ),
                 _action(const Rect.fromLTWH(24, 54, 45, 45), 'Zurück', () {
                   _pullChoices();
                   widget.onBack();
@@ -529,12 +515,42 @@ class _RecordRivePageState extends State<RecordRivePage> {
                     '${widget.category!.title} bearbeiten',
                     widget.onEditForm,
                   ),
-                if (page == 8)
-                  _action(
-                    const Rect.fromLTWH(24, 203, 354, 536),
-                    'Notiz bearbeiten',
-                    () => _editValue('note', 'Notizen', vm.entry.note),
+                if (page == 8) ...[
+                  // Cover the printed prompt so the editable field owns its hint.
+                  const Positioned(
+                    left: 46,
+                    top: 239,
+                    width: 245,
+                    height: 27,
+                    child: ColoredBox(color: Color(0xFFF7F4EE)),
                   ),
+                  Positioned.fromRect(
+                    rect: const Rect.fromLTWH(24, 203, 354, 536),
+                    child: TextFormField(
+                      key: ValueKey(vm.selectedDay),
+                      initialValue: vm.entry.note,
+                      onChanged: vm.setNote,
+                      expands: true,
+                      minLines: null,
+                      maxLines: null,
+                      textAlignVertical: TextAlignVertical.top,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: const TextStyle(
+                        color: RecordColors.ink,
+                        fontFamily: 'Record Inter',
+                        fontSize: 17,
+                        height: 36 / 17,
+                      ),
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        filled: false,
+                        hintText: 'Was möchtest du dir merken?',
+                        hintStyle: TextStyle(color: Color(0xFF71656F)),
+                        contentPadding: EdgeInsets.fromLTRB(24, 37, 24, 16),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
@@ -563,22 +579,17 @@ class _RecordRivePageState extends State<RecordRivePage> {
   );
 }
 
-class _RecordValueDialog extends StatefulWidget {
-  const _RecordValueDialog({
-    required this.field,
-    required this.title,
-    required this.initialValue,
-  });
+class _MeasurementDialog extends StatefulWidget {
+  const _MeasurementDialog({required this.title, required this.initialValue});
 
-  final String field;
   final String title;
   final String initialValue;
 
   @override
-  State<_RecordValueDialog> createState() => _RecordValueDialogState();
+  State<_MeasurementDialog> createState() => _MeasurementDialogState();
 }
 
-class _RecordValueDialogState extends State<_RecordValueDialog> {
+class _MeasurementDialogState extends State<_MeasurementDialog> {
   late final _controller = TextEditingController(text: widget.initialValue);
 
   @override
@@ -589,25 +600,18 @@ class _RecordValueDialogState extends State<_RecordValueDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final note = widget.field == 'note';
     return AlertDialog(
       backgroundColor: RecordColors.paper,
       title: Text(widget.title, style: recordSection),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        minLines: note ? 4 : 1,
-        maxLines: note ? 8 : 1,
-        keyboardType: note
-            ? TextInputType.multiline
-            : const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
         style: recordLabel,
-        onSubmitted: note
-            ? null
-            : (_) => Navigator.pop(context, _controller.text),
+        onSubmitted: (_) => Navigator.pop(context, _controller.text),
       ),
       actions: [
         TextButton(

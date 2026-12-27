@@ -349,24 +349,11 @@ void main() {
       await tester.tap(recordDay);
       await tester.pumpAndSettle();
       expect(find.byType(RecordView), findsOneWidget);
-      final dot = find.byKey(
-        ValueKey('tracking-dot-${dayKey(DateTime.now())}'),
-      );
-      expect(dot, findsNothing);
       await tester.tap(find.text(recordDateLabel(date)));
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsNothing);
       expect(find.byKey(const ValueKey('record-day-strip')), findsNothing);
       await openMood(tester);
-      await tester.tap(find.byKey(const ValueKey('record-date')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Ruhig'));
-      await tester.tap(find.text('Ruhig'));
-      await tester.pump();
-      expect(dot, findsOneWidget);
-      await tester.tap(find.text('Ruhig'));
-      await tester.pump();
-      expect(dot, findsNothing);
       await tester.ensureVisible(find.text('Energiegeladen'));
       await tester.tap(find.text('Energiegeladen'));
       await tester.pump();
@@ -489,58 +476,26 @@ void main() {
   });
 
   testWidgets(
-    'day strip swipes in both directions and preserves dated entries',
+    'notes accept multiline text directly and the date is display only',
     (tester) async {
-      tester.view.physicalSize = const Size(403, 874);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(MaterialApp(home: RecordView(viewModel: vm)));
       await tester.pumpAndSettle();
-      await openMood(tester);
-      await tester.tap(find.text('Ruhig'));
-      await tester.pump();
-
-      await tester.tap(find.byKey(const ValueKey('record-date')));
+      final notes = find.byKey(const ValueKey('category-notes'));
+      await tester.ensureVisible(notes);
+      await tester.tap(notes);
       await tester.pumpAndSettle();
-      final strip = find.byKey(const ValueKey('record-day-strip'));
-      Finder day(DateTime date) =>
-          find.byKey(ValueKey('record-day-${dayKey(date)}'));
-      final next = DateTime(2026, 9, 24);
-      await tester.drag(strip, const Offset(-300, 0));
+      await tester.tap(find.text(recordDateLabel(today)));
       await tester.pumpAndSettle();
-      // Scrolling browses dates; tapping explicitly selects a day.
-      expect(vm.selectedDay, today);
-      expect(day(next).hitTestable(), findsOneWidget);
-      await tester.tap(day(next));
+      expect(find.byKey(const ValueKey('record-day-strip')), findsNothing);
+      expect(find.byType(DatePickerDialog), findsNothing);
+      final field = find.byKey(const ValueKey('day-note'));
+      await tester.enterText(field, 'Erste Zeile\nZweite Zeile');
+      await tester.tap(find.byKey(const ValueKey('record-save')));
       await tester.pumpAndSettle();
-      expect(vm.selectedDay, next);
-      expect(vm.entry.hasData, isFalse);
-      expect(vm.entryDays, {today});
-
-      await tester.drag(strip, const Offset(300, 0));
-      await tester.pumpAndSettle();
-      await tester.tap(day(today));
-      await tester.pumpAndSettle();
-      expect(vm.entry.selections['mood'], {'calm'});
       expect(
-        find.byKey(ValueKey('tracking-dot-${dayKey(today)}')),
-        findsOneWidget,
+        repository.snapshot.days[today]?.note,
+        'Erste Zeile\nZweite Zeile',
       );
-
-      // External navigation reveals its selected date; swiping crosses years.
-      vm.selectDay(DateTime(2026, 12, 31));
-      await tester.pumpAndSettle();
-      expect(day(DateTime(2026, 12, 31)).hitTestable(), findsOneWidget);
-      await tester.drag(strip, const Offset(-200, 0));
-      await tester.pumpAndSettle();
-      final january = DateTime(2027, 1, 4);
-      expect(day(january).hitTestable(), findsOneWidget);
-      await tester.tap(day(january));
-      await tester.pumpAndSettle();
-      expect(vm.selectedDay, january);
-      expect(vm.entryDays, {today});
-      expect(tester.takeException(), isNull);
     },
   );
 

@@ -11,10 +11,6 @@ import 'record_illustration.dart';
 import 'record_rive_page.dart';
 import 'record_style.dart';
 
-part 'record_day_strip.dart';
-
-const _weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
 class RecordView extends StatefulWidget {
   const RecordView({
     super.key,
@@ -34,7 +30,6 @@ class RecordView extends StatefulWidget {
 class _RecordViewState extends State<RecordView> {
   RecordViewModel get vm => widget.viewModel;
   TrackingCategory? _selectedCategory;
-  bool _showDays = false;
   bool _leaving = false;
   bool _editingForm = false;
   rive.File? _riveFile;
@@ -87,7 +82,6 @@ class _RecordViewState extends State<RecordView> {
     if (saved) {
       setState(() {
         _selectedCategory = null;
-        _showDays = false;
         _editingForm = false;
         _resetAppointment();
       });
@@ -137,7 +131,6 @@ class _RecordViewState extends State<RecordView> {
       setState(() {
         _resetAppointment();
         _selectedCategory = null;
-        _showDays = false;
         _editingForm = false;
       });
       return;
@@ -150,27 +143,6 @@ class _RecordViewState extends State<RecordView> {
     } else {
       Navigator.pop(context);
     }
-  }
-
-  Future<void> _selectDay(DateTime date) async {
-    if (date == vm.selectedDay) return;
-    if (!await _confirmDiscardAppointment() || !mounted) return;
-    FocusScope.of(context).unfocus();
-    setState(_resetAppointment);
-    vm.selectDay(date);
-  }
-
-  Future<void> _pickDay() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: vm.selectedDay,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-      helpText: 'Tag erfassen',
-      cancelText: 'Abbrechen',
-      confirmText: 'Auswählen',
-    );
-    if (date != null && mounted) await _selectDay(date);
   }
 
   @override
@@ -222,7 +194,6 @@ class _RecordViewState extends State<RecordView> {
     final media = MediaQuery.of(context);
     if (file == null ||
         _editingForm ||
-        _showDays ||
         (vm.state is! RecordReady && !vm.isSaving) ||
         vm.saveError != null ||
         media.accessibleNavigation ||
@@ -242,7 +213,6 @@ class _RecordViewState extends State<RecordView> {
         viewModel: vm,
         onOpenCategory: (category) =>
             setState(() => _selectedCategory = category),
-        onChooseDate: _pickDay,
         onBack: _back,
         onSave: _save,
         onEditForm: () => setState(() => _editingForm = true),
@@ -256,13 +226,6 @@ class _RecordViewState extends State<RecordView> {
     return Column(
       children: [
         _header(category),
-        if (_showDays) ...[
-          _DayStrip(viewModel: vm, onSelectDay: _selectDay),
-          TextButton(
-            onPressed: vm.canEdit ? _pickDay : null,
-            child: const Text('Datum wählen'),
-          ),
-        ],
         Expanded(
           child: AbsorbPointer(
             absorbing: vm.isSaving,
@@ -310,25 +273,10 @@ class _RecordViewState extends State<RecordView> {
                   alignment: category == null
                       ? Alignment.centerLeft
                       : Alignment.center,
-                  child: category == null
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(recordDateLabel(date), style: recordDate),
-                        )
-                      : TextButton(
-                          key: const ValueKey('record-date'),
-                          onPressed: vm.canEdit
-                              ? () => setState(() => _showDays = !_showDays)
-                              : null,
-                          style: TextButton.styleFrom(
-                            foregroundColor: RecordColors.clay,
-                          ),
-                          child: Text(
-                            recordDateLabel(date),
-                            textAlign: TextAlign.center,
-                            style: recordDate,
-                          ),
-                        ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(recordDateLabel(date), style: recordDate),
+                  ),
                 ),
               ),
               const SizedBox(width: 48),
