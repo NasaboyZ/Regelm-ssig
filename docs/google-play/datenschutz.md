@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Regelmässig
 
-**Veröffentlichter Entwurf.** Die [Datenschutzerklärung](https://regelmaessig-webseite.vercel.app/datenschutz/) ist in den App-Einstellungen verlinkt. Auf der Website stehen Postanschrift und Angaben zum Webhosting noch aus.
+**Veröffentlichter Entwurf.** Die [Datenschutzerklärung](https://regelmaessig-webseite.vercel.app/datenschutz/) ist in der Detailansicht unter «Heute» verlinkt. Auf der Website stehen Postanschrift und Angaben zum Webhosting noch aus.
 
 ## Deine Einträge
 
@@ -14,7 +14,7 @@ Für aktivierte Terminerinnerungen verarbeitet Android den Benachrichtigungszeit
 
 ## Aufbewahrung und Löschung
 
-Deine Einträge bleiben bis zur Löschung in der lokalen App-Datenbank. Unter **Verlauf → Einstellungen → Alle Daten löschen** kannst du sie auf diesem Gerät entfernen. Android entfernt den privaten App-Speicher bei der Deinstallation. Eine bereits übertragene Kopie löschst du auf dem jeweiligen Empfangsgerät. Der Anbieter betreibt für diese Einträge keine zentrale Datenbank.
+Deine Einträge bleiben bis zur Löschung in der lokalen App-Datenbank. Android entfernt den privaten App-Speicher bei der Deinstallation. Eine bereits übertragene Kopie löschst du auf dem jeweiligen Empfangsgerät. Der Anbieter betreibt für diese Einträge keine zentrale Datenbank.
 
 ## Kontakt und Anliegen
 

@@ -14,30 +14,16 @@ class RecordedCyclesView extends StatelessWidget {
     required this.summary,
     required this.onCycle,
     required this.onMetric,
-    required this.onSettings,
   });
 
   final CycleSummary summary;
   final ValueChanged<RecordedCycle> onCycle;
   final ValueChanged<CycleMetric> onMetric;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) => TrackingPage(
     children: [
-      Row(
-        children: [
-          Expanded(child: Text('Verlauf', style: TrackingType.title(34))),
-          IconButton(
-            tooltip: 'Einstellungen',
-            onPressed: onSettings,
-            icon: const Icon(
-              Icons.settings_outlined,
-              color: TrackingColors.violet,
-            ),
-          ),
-        ],
-      ),
+      Text('Verlauf', style: TrackingType.title(34)),
       const SizedBox(height: 14),
       Wrap(
         spacing: 10,

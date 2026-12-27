@@ -8,7 +8,7 @@ import '../services/rive_app_artboards.dart';
 import '../viewmodels/startup_view_model.dart';
 
 const startupPaper = Color(0xFFFDFBF7);
-
+// Loads the Rive artboard for the startup animation.
 Future<rive.File?> _loadStartupArtboard() =>
     loadRiveAppArtboards('assets/rive/onboarding.riv');
 

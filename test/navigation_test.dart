@@ -86,11 +86,8 @@ void main() {
 
     await tester.tap(tab(2));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Einstellungen'));
-    await tester.pumpAndSettle();
-    expect(find.text('Alle Daten löschen'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    expect(find.byTooltip('Einstellungen'), findsNothing);
+    expect(find.text('Alle Daten löschen'), findsNothing);
 
     await tester.binding.setSurfaceSize(const Size(390, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -21,7 +21,7 @@ import 'cycle/cycle_history_view.dart';
 import '../widgets/cycle/cycle_summary_card.dart';
 import 'home/home_view.dart';
 import 'transfer/transfer_flow_view.dart';
-import 'settings/settings_view.dart';
+import '../widgets/privacy_information.dart';
 
 class MainView extends StatefulWidget {
   const MainView({
@@ -150,6 +150,7 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
                 const Text(
                   'Kalenderprognosen bestätigen keinen Eisprung und sind nicht zur Verhütung geeignet.',
                 ),
+                const PrivacyInformation(),
               ],
             ),
           ),
@@ -195,20 +196,6 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
     }
   }
 
-  void _settings() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(),
-          body: SettingsView(
-            trackingRepository: _tracking,
-            reminders: _reminders,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _historyView() => ListenableBuilder(
     listenable: _cycleHistoryViewModel,
     builder: (context, _) {
@@ -232,7 +219,6 @@ class _MainViewState extends State<MainView> with WidgetsBindingObserver {
           summary: summary,
           onCycle: _showHistory,
           onMetric: _showHistory,
-          onSettings: _settings,
         ),
       };
     },
