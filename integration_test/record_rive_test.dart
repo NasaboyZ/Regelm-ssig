@@ -198,8 +198,13 @@ void main() {
     expect(find.bySemanticsLabel('Stimmung, gespeichert'), findsOneWidget);
 
     await open('appointments', 'Termine');
-    await tester.tap(find.bySemanticsLabel('Termine bearbeiten'));
+    final appointmentPage = tester.widget<rive.RiveWidget>(canvas).controller;
+    await tester.tap(find.text('Neuer Termin'));
     await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      tester.widget<rive.RiveWidget>(canvas).controller,
+      same(appointmentPage),
+    );
     await tester.enterText(
       find.byKey(const ValueKey('appointment-title')),
       'Kontrolle',
@@ -209,15 +214,34 @@ void main() {
     expect(find.bySemanticsLabel('Termine, gespeichert'), findsOneWidget);
 
     await open('notes', 'Notizen');
-    await tester.tap(find.bySemanticsLabel('Notiz bearbeiten'));
+    final notePage = tester.getRect(canvas);
+    await tester.tapAt(
+      Offset(notePage.center.dx, notePage.top + notePage.height * 76 / 874),
+    );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.enterText(find.byType(TextField), 'Eine Tagesnotiz');
-    await tester.tap(find.text('Übernehmen'));
+    expect(find.byType(DatePickerDialog), findsNothing);
+    final note = find.byType(TextFormField);
+    await tester.tap(note);
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.enterText(note, 'Eine Tagesnotiz');
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+    await tester.enterText(note, '');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(viewModel.entry.note, isEmpty);
+    await tester.enterText(note, 'Eine Tagesnotiz\nmit zwei Zeilen');
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.byKey(const ValueKey('record-save')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.bySemanticsLabel('Notizen, gespeichert'), findsOneWidget);
-    expect(storage.value!.days[localDay(date)]!.note, 'Eine Tagesnotiz');
+    expect(
+      storage.value!.days[localDay(date)]!.note,
+      'Eine Tagesnotiz\nmit zwei Zeilen',
+    );
     final overviewBack = find.byKey(const ValueKey('record-overview-back'));
     expect(overviewBack, findsOneWidget);
     await tester.tap(overviewBack);

@@ -8,7 +8,7 @@ class _Notes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lineHeight = MediaQuery.textScalerOf(context).scale(16) * 1.75;
+    final lineHeight = MediaQuery.textScalerOf(context).scale(17) * 1.75;
     return Stack(
       children: [
         Padding(
