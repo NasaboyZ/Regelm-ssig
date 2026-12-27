@@ -198,8 +198,13 @@ void main() {
     expect(find.bySemanticsLabel('Stimmung, gespeichert'), findsOneWidget);
 
     await open('appointments', 'Termine');
-    await tester.tap(find.bySemanticsLabel('Termine bearbeiten'));
+    final appointmentPage = tester.widget<rive.RiveWidget>(canvas).controller;
+    await tester.tap(find.text('Neuer Termin'));
     await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      tester.widget<rive.RiveWidget>(canvas).controller,
+      same(appointmentPage),
+    );
     await tester.enterText(
       find.byKey(const ValueKey('appointment-title')),
       'Kontrolle',

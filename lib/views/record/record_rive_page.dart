@@ -128,7 +128,7 @@ class RecordRivePage extends StatefulWidget {
     required this.onOpenCategory,
     required this.onBack,
     required this.onSave,
-    required this.onEditForm,
+    this.appointmentEditor,
     required this.fallback,
   });
 
@@ -138,7 +138,7 @@ class RecordRivePage extends StatefulWidget {
   final ValueChanged<TrackingCategory> onOpenCategory;
   final VoidCallback onBack;
   final VoidCallback onSave;
-  final VoidCallback onEditForm;
+  final Widget? appointmentEditor;
   final Widget fallback;
 
   @override
@@ -257,36 +257,6 @@ class _RecordRivePageState extends State<RecordRivePage> {
           _setNumber(bindings, '${prefix}Active', valid ? 1 : 0);
           _setNumber(bindings, '${prefix}Clear', input.isEmpty ? -320 : 130);
         }
-      }
-      if (page == 7) {
-        final appointments = vm.entry.appointments;
-        final appointment = appointments.firstOrNull;
-        _setString(
-          bindings,
-          'counter',
-          appointment == null
-              ? 'Neuer Termin'
-              : 'Termin 1 von ${appointments.length}',
-        );
-        _setString(bindings, 'title', appointment?.title ?? '');
-        _setString(bindings, 'location', appointment?.location ?? '');
-        _setString(
-          bindings,
-          'day',
-          recordDateLabel(appointment?.startsAt ?? vm.selectedDay),
-        );
-        _setString(
-          bindings,
-          'time',
-          appointment == null
-              ? ''
-              : recordTimeLabel(TimeOfDay.fromDateTime(appointment.startsAt)),
-        );
-        _setString(
-          bindings,
-          'alarm',
-          recordAlarmLabel(appointment?.alarmMinutes),
-        );
       }
       for (final (group, option, property) in _options) {
         final selected =
@@ -509,11 +479,19 @@ class _RecordRivePageState extends State<RecordRivePage> {
                   ..._measurementAreas('temperature', 'Temperatur', 318, 35, 4),
                   ..._measurementAreas('weight', 'Gewicht', 574, 40, 80),
                 ],
-                if (page == 7)
-                  _action(
-                    const Rect.fromLTWH(24, 168, 354, 573),
-                    '${widget.category!.title} bearbeiten',
-                    widget.onEditForm,
+                if (widget.appointmentEditor case final editor?)
+                  Positioned(
+                    top: 168,
+                    bottom: 110,
+                    left: 0,
+                    right: 0,
+                    child: ColoredBox(
+                      color: RecordColors.paper,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: editor,
+                      ),
+                    ),
                   ),
                 if (page == 8) ...[
                   // Cover the printed prompt so the editable field owns its hint.

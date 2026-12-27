@@ -215,7 +215,9 @@ class _RecordViewState extends State<RecordView> {
             setState(() => _selectedCategory = category),
         onBack: _back,
         onSave: _save,
-        onEditForm: () => setState(() => _editingForm = true),
+        appointmentEditor: category?.id == 'appointments'
+            ? _appointments()
+            : null,
         fallback: fallback,
       ),
     );
@@ -458,11 +460,12 @@ class _RecordViewState extends State<RecordView> {
       for (final appointment in vm.entry.appointments)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(appointment.title),
+          title: Text(appointment.title, style: recordLabel),
           subtitle: Text(
             '${recordTimeLabel(TimeOfDay.fromDateTime(appointment.startsAt))}'
             '${appointment.location.isEmpty ? '' : ' · ${appointment.location}'}'
             '${appointment.alarmMinutes == null ? '' : '\nAlarm: ${appointment.alarmMinutes == 0 ? 'zum Termin' : '${appointment.alarmMinutes} Min. vorher'}'}',
+            style: recordHint,
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () async {
