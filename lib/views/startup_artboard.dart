@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rive/rive.dart' as rive;
 
 import '../services/rive_app_artboards.dart';
+import '../viewmodels/startup_view_model.dart';
 
 const startupPaper = Color(0xFFFDFBF7);
 
@@ -13,12 +16,14 @@ class StartupArtboard extends StatefulWidget {
   const StartupArtboard({
     super.key,
     required this.onComplete,
+    this.onLogoFinished,
     required this.fallback,
     this.loadArtboard = _loadStartupArtboard,
     this.allowAnimationStart = true,
   });
 
   final VoidCallback onComplete;
+  final VoidCallback? onLogoFinished;
   final Widget fallback;
   final Future<rive.File?> Function() loadArtboard;
   final bool allowAnimationStart;
@@ -33,6 +38,7 @@ class _StartupArtboardState extends State<StartupArtboard> {
   rive.ViewModelInstance? _bindings;
   bool _completed = false;
   int _step = 0;
+  Timer? _logoTimer;
 
   @override
   void initState() {
@@ -51,6 +57,19 @@ class _StartupArtboardState extends State<StartupArtboard> {
         return;
       }
       if (file == null) return;
+      final onLogoFinished = widget.onLogoFinished;
+      if (onLogoFinished != null) {
+        controller = rive.RiveWidgetController(
+          file,
+          artboardSelector: rive.ArtboardSelector.byName('01 · Start'),
+        );
+        setState(() {
+          _file = file;
+          _controller = controller;
+        });
+        _logoTimer = Timer(StartupViewModel.splashDuration, onLogoFinished);
+        return;
+      }
       controller = rive.RiveWidgetController(
         file,
         artboardSelector: rive.ArtboardSelector.byName('Onboarding'),
@@ -91,6 +110,7 @@ class _StartupArtboardState extends State<StartupArtboard> {
 
   @override
   void dispose() {
+    _logoTimer?.cancel();
     _controller?.dispose();
     _bindings?.dispose();
     _file?.dispose();

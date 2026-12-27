@@ -30,6 +30,6 @@ Das Launcher-Signet und die Feature Graphic verwenden die mitgelieferte Bricolag
 
 ## Console-Einträge zur Bestätigung
 
-Entwickleridentität, Kontakt-E-Mail, öffentliche Datenschutz-URL, Zielländer und Altersgruppe durch den Anbieter festlegen. Inhaltsbewertung, Werbeerklärung, Datensicherheit und Health Apps Declaration für den tatsächlichen Release ausfüllen. Die App enthält im geprüften Quellstand kein Werbe-SDK. Gesundheitsfunktion als Perioden-/Zyklusbeobachtung deklarieren. Prüfer können das Onboarding ohne Konto durchlaufen, einen erfundenen Eintrag anlegen und ihn lokal löschen. Für den QR-Gerätewechsel benötigen sie zwei Geräte.
+Anbieter: Josef Leite. Kontakt: josefleite.00@hotmail.com. [Datenschutz-URL für den Store-Eintrag](https://regelmaessig-webseite.vercel.app/datenschutz/). Vor Freigabe den Webentwurf vervollständigen sowie Zielländer und Altersgruppe festlegen. Inhaltsbewertung, Werbeerklärung, Datensicherheit und Health Apps Declaration für den tatsächlichen Release ausfüllen. Die App enthält im geprüften Quellstand kein Werbe-SDK. Gesundheitsfunktion als Perioden-/Zyklusbeobachtung deklarieren. Prüfer können das Onboarding ohne Konto durchlaufen, einen erfundenen Eintrag anlegen und ihn lokal löschen. Für den QR-Gerätewechsel benötigen sie zwei Geräte.
 
 [Google Play zur App-Prüfung](https://support.google.com/googleplay/android-developer/answer/9859455) · [Health Apps Declaration](https://support.google.com/googleplay/android-developer/answer/14738291)

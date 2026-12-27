@@ -76,7 +76,7 @@ Store-Release. Flutter-Assets einschliesslich Schriften und Rive-Dateien liegen 
    unter dem Referenznamen `regelmaessig_upload` hinterlegen und sicher sichern. Codemagic
    stellt `CM_KEYSTORE_PATH`, `CM_KEYSTORE_PASSWORD`, `CM_KEY_ALIAS`
    und `CM_KEY_PASSWORD` bereit. Lokal dieselben Variablen verwenden.
-3. Für den ersten Upload `android-bundle` starten. Nach erfolgreicher Prüfung unter
+3. Für den ersten Upload `android-bundle` auf dem Mac mini M2 starten. Dieser Workflow baut und prüft die Artefakte. Die Android-Emulatortests laufen im separaten Linux-Workflow `native-android`. Nach erfolgreicher Prüfung unter
    Artifacts die signierte AAB herunterladen, die App mit der Paket-ID
    `ch.regelmaessig.app` in der Play Console anlegen, Play App Signing einrichten
    und die erste AAB manuell für den internen Test hochladen. Die Paket-ID vor

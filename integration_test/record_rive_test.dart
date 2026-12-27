@@ -69,6 +69,40 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('Returning users see the animated logo before the home screen', (
+    tester,
+  ) async {
+    var finished = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            if (finished) return const Text('Hauptansicht');
+            return StartupArtboard(
+              onLogoFinished: () => setState(() => finished = true),
+              onComplete: () => fail('Onboarding opened on a returning launch'),
+              fallback: const Text('Lädt'),
+            );
+          },
+        ),
+      ),
+    );
+    var sawAnimation = false;
+    for (var i = 0; i < 100 && !finished; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      for (final canvas in tester.widgetList<rive.RiveWidget>(
+        find.byType(rive.RiveWidget),
+      )) {
+        expect(canvas.controller.artboard.name, '01 · Start');
+        sawAnimation = true;
+      }
+      expect(find.byKey(const ValueKey('startup-next')), findsNothing);
+    }
+    await tester.pump();
+    expect(sawAnimation, isTrue);
+    expect(find.text('Hauptansicht'), findsOneWidget);
+  });
+
   testWidgets('original Rive artboards save into the dated record', (
     tester,
   ) async {

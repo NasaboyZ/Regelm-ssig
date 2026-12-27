@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Regelmässig
 
-**Entwurf für Android.** Vor Veröffentlichung den vollständigen Namen und die Anschrift des verantwortlichen Anbieters sowie den erreichbaren Datenschutzkontakt ergänzen. Die freigegebene Fassung über eine dauerhafte öffentliche URL sowohl in Google Play als auch in der App zugänglich machen.
+**Veröffentlichter Entwurf.** Die [Datenschutzerklärung](https://regelmaessig-webseite.vercel.app/datenschutz/) ist in den App-Einstellungen verlinkt. Auf der Website stehen Postanschrift und Angaben zum Webhosting noch aus.
 
 ## Deine Einträge
 
@@ -18,4 +18,4 @@ Deine Einträge bleiben bis zur Löschung in der lokalen App-Datenbank. Unter **
 
 ## Kontakt und Anliegen
 
-Für Auskünfte zum Umgang mit deinen Daten, für Berichtigung oder Löschung und bei Datenschutzfragen verwende den vom Anbieter vor Veröffentlichung einzutragenden Kontakt. Die Angaben im Google-Play-Eintrag und in der App müssen dieselbe verantwortliche Stelle nennen.
+Verantwortlicher Anbieter ist Josef Leite. Datenschutzanfragen an [josefleite.00@hotmail.com](mailto:josefleite.00@hotmail.com). [Impressum](https://regelmaessig-webseite.vercel.app/impressum/).

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/appointment_reminders.dart';
 import '../../repositories/tracking_repository.dart';
@@ -12,6 +13,21 @@ class SettingsView extends StatelessWidget {
   final AppointmentReminders? reminders;
 
   final TrackingRepository trackingRepository;
+
+  Future<void> _openPrivacyPolicy(BuildContext context) async {
+    final uri = Uri.parse(
+      'https://regelmaessig-webseite.vercel.app/datenschutz/',
+    );
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on Exception {
+      // Show the address when no browser can open it.
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: SelectableText(uri.toString())));
+    }
+  }
 
   Future<void> _clearData(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -64,17 +80,21 @@ class SettingsView extends StatelessWidget {
         style: Theme.of(context).textTheme.bodyLarge,
       ),
       const SizedBox(height: 28),
-      const ExpansionTile(
-        title: Text('Datenschutz'),
-        childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+      ExpansionTile(
+        title: const Text('Datenschutz'),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
-          Text(
+          const Text(
             'Deine Zyklusdaten, Notizen und Termine werden auf diesem Gerät verschlüsselt gespeichert. '
             'Wenn du Daten überträgst, zeigt dein Gerät verschlüsselte QR-Codes. Das andere Gerät benötigt deine Passphrase. '
             'Zum Scannen verarbeitet die App Kamerabilder auf dem Empfangsgerät. '
             'Erinnerungen erscheinen auf Wunsch als lokale Benachrichtigung. '
             'Mit „Alle Daten löschen“ entfernst du deine Einträge auf diesem Gerät. '
             'Bereits übertragene Einträge kannst du auf dem jeweiligen Empfangsgerät löschen.',
+          ),
+          TextButton(
+            onPressed: () => _openPrivacyPolicy(context),
+            child: const Text('Vollständige Datenschutzerklärung öffnen'),
           ),
         ],
       ),

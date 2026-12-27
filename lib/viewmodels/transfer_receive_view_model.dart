@@ -5,6 +5,8 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/day_entry.dart';
+import '../models/tracking_import.dart';
+import '../services/appointment_reminders.dart';
 import '../models/mlqr_camera_frame.dart';
 import '../models/mlqr_decoded.dart';
 import '../models/transfer_result.dart';
@@ -37,16 +39,21 @@ class TransferReceiveViewModel extends ChangeNotifier {
     Future<MlqrDecoded?> Function(MlqrCameraFrame)? decode,
     this._repository,
     this.confirmImport,
+    this.resolveConflict,
+    AppointmentReminders? reminders,
     this.requestPassphrase,
     this.scanTimeout = const Duration(hours: 45),
   }) : _source = source ?? DeviceMlqrCameraSource(),
-       _decode = decode ?? decodeCameraFrame;
+       _decode = decode ?? decodeCameraFrame,
+       _reminders = reminders ?? LocalAppointmentReminders();
 
   final MlqrCameraSource _source;
   final Future<MlqrDecoded?> Function(MlqrCameraFrame) _decode;
   final TrackingRepository? _repository;
   final Future<bool> Function()? confirmImport;
   final Future<String?> Function()? requestPassphrase;
+  final ResolveImportConflict? resolveConflict;
+  final AppointmentReminders _reminders;
   final Duration scanTimeout;
   Future<void> _operations = Future.value();
   Timer? _timer;
@@ -213,14 +220,25 @@ class TransferReceiveViewModel extends ChangeNotifier {
         }
       }
       final repository = _repository!;
+      late TrackingSnapshot merged;
       try {
         await repository.load();
         if (_disposed || epoch != _epoch) return;
-        final merged = MlqrTransferService().mergeIncomingSnapshot(
-          repository.snapshot,
-          incoming,
-        );
+        final before = repository.snapshot;
+        merged = await TrackingImport(resolve: resolveConflict)
+            .merge(before, incoming);
+        if (_disposed || epoch != _epoch) return;
+        if (!identical(before, repository.snapshot)) {
+          throw StateError(
+            'Die lokalen Daten wurden zwischenzeitlich geändert.',
+          );
+        }
         await repository.save(merged);
+      } on ImportCancelled {
+        _sessionStarted = false;
+        _importing = false;
+        resume();
+        return;
       } catch (_) {
         _finish(
           TransferFailed(reason: TransferFailureReason.importFailed),
@@ -228,8 +246,10 @@ class TransferReceiveViewModel extends ChangeNotifier {
         );
         return;
       }
+      final warning = await _reminders.synchronize(merged);
       _finish(
         TransferSucceeded(
+          reminderWarning: warning,
           codeCount: _recognitionDurations.length,
           importedCategories: {
             if (incoming.days.isNotEmpty ||

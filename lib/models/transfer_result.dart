@@ -33,6 +33,7 @@ class TransferCodeRead extends TransferResult {
 class TransferSucceeded extends TransferResult {
   TransferSucceeded({
     required this.codeCount,
+    this.reminderWarning,
     required Set<TransferDataCategory> importedCategories,
   }) : importedCategories = Set.unmodifiable(importedCategories) {
     if (codeCount < 1) {
@@ -41,6 +42,7 @@ class TransferSucceeded extends TransferResult {
   }
 
   final int codeCount;
+  final String? reminderWarning;
   final Set<TransferDataCategory> importedCategories;
 }
 

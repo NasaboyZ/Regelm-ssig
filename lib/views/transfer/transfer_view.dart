@@ -8,6 +8,7 @@ import '../../viewmodels/transfer_send_view_model.dart';
 import '../../viewmodels/transfer_receive_view_model.dart';
 import '../../repositories/tracking_repository.dart';
 import 'transfer_receive_view.dart';
+import 'import_conflict_dialog.dart';
 import 'transfer_passphrase_dialog.dart';
 import '../../widgets/transfer/transfer_illustration.dart';
 import 'transfer_send_view.dart';
@@ -59,6 +60,8 @@ class TransferView extends StatelessWidget {
                 receiveViewModelFactory?.call() ??
                 TransferReceiveViewModel(
                   repository: trackingRepository,
+                  resolveConflict: (field, local, incoming) =>
+                      resolveImportConflict(context, field, local, incoming),
                   requestPassphrase: () =>
                       requestTransferPassphrase(context, sending: false),
                 ),

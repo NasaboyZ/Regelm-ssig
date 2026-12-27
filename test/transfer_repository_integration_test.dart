@@ -4,6 +4,7 @@ import 'package:regelmaessig/models/day_entry.dart';
 import 'package:regelmaessig/models/mlqr_camera_frame.dart';
 import 'package:regelmaessig/repositories/tracking_repository.dart';
 import 'package:regelmaessig/services/mlqr_decoder_service.dart';
+import 'package:regelmaessig/services/appointment_reminders.dart';
 import 'package:regelmaessig/services/mlqr_transfer_service.dart';
 import 'package:regelmaessig/services/tracking_storage.dart';
 import 'package:regelmaessig/viewmodels/transfer_receive_view_model.dart';
@@ -26,6 +27,15 @@ class MemoryTrackingStorage implements TrackingStorage {
   Future<void> clear() async => value = TrackingSnapshot();
 }
 
+class _Reminders implements AppointmentReminders {
+  TrackingSnapshot? scheduled;
+  @override
+  Future<String?> synchronize(TrackingSnapshot snapshot) async {
+    scheduled = snapshot;
+    return null;
+  }
+}
+
 void main() {
   testWidgets(
     'Receive starts on role selection and a confirmed import returns to the app',
@@ -36,7 +46,16 @@ void main() {
         days: {
           DateTime(2026, 10, 15): DayEntry(
             date: DateTime(2026, 10, 15),
-            note: 'Eintrag vom 15.',
+            temperature: 36.7,
+            weight: 70,
+            appointments: [
+              DayAppointment(
+                id: 'a',
+                title: 'Kontrolle',
+                startsAt: DateTime(2027),
+                alarmMinutes: 15,
+              ),
+            ],
           ),
         },
       );
@@ -68,7 +87,13 @@ void main() {
             opticalLayerCount: code.opticalLayerCount,
           ),
       ];
-      final storage = MemoryTrackingStorage(TrackingSnapshot());
+      final day = DateTime(2026, 10, 15);
+      final storage = MemoryTrackingStorage(
+        TrackingSnapshot(
+          days: {day: DayEntry(date: day, note: 'Lokale Notiz', weight: 69)},
+        ),
+      );
+      final reminders = _Reminders();
       final repository = TrackingRepository(storage);
       final camera = FakeMlqrCamera();
       var index = 0;
@@ -84,14 +109,17 @@ void main() {
                     MaterialPageRoute(
                       builder: (_) => TransferFlowView(
                         repository: repository,
-                        receiver: (confirm) => TransferReceiveViewModel(
-                          source: camera,
-                          repository: repository,
-                          confirmImport: confirm,
-                          requestPassphrase: () async =>
-                              'local test passphrase',
-                          decode: (_) async => frames[index++],
-                        ),
+                        receiver: (confirm, resolve) =>
+                            TransferReceiveViewModel(
+                              source: camera,
+                              reminders: reminders,
+                              repository: repository,
+                              confirmImport: confirm,
+                              resolveConflict: resolve,
+                              requestPassphrase: () async =>
+                                  'local test passphrase',
+                              decode: (_) async => frames[index++],
+                            ),
                       ),
                     ),
                   );
@@ -164,9 +192,24 @@ void main() {
       expect(repository.snapshot.days, isEmpty);
       await tap('Daten übernehmen');
 
+      expect(find.text('69.0'), findsOneWidget);
+      expect(find.text('70.0'), findsOneWidget);
+      await tap('Import abbrechen');
+      expect(storage.value.days[day]?.temperature, isNull);
+      expect(reminders.scheduled, isNull);
+      await scanSequenceUntil('Code erkannt');
+      await tap('Daten übernehmen');
+      await tap('Vom anderen Gerät');
+      expect(storage.value.days[day]?.weight, 70);
       expect(
         repository.snapshot.days[DateTime(2026, 10, 15)]?.note,
-        'Eintrag vom 15.',
+        'Lokale Notiz',
+      );
+      expect(storage.value.days[day]?.temperature, 36.7);
+      expect(reminders.scheduled, same(storage.value));
+      expect(
+        reminders.scheduled!.days[day]!.appointments.single.alarmMinutes,
+        15,
       );
       expect(imported, isTrue);
       expect(find.text('Datenübertragung öffnen'), findsOneWidget);
