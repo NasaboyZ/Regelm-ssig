@@ -4,8 +4,13 @@ import '../viewmodels/onboarding_view_model.dart';
 import 'startup_artboard.dart';
 
 class StartupAccessibleView extends StatelessWidget {
-  const StartupAccessibleView({super.key, required this.viewModel});
+  const StartupAccessibleView({
+    super.key,
+    required this.viewModel,
+    required this.onComplete,
+  });
 
+  final VoidCallback onComplete;
   final OnboardingViewModel viewModel;
 
   @override
@@ -104,7 +109,9 @@ class StartupAccessibleView extends StatelessWidget {
                           backgroundColor: const Color(0xFF231710),
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: viewModel.next,
+                        onPressed: viewModel.isLastStep
+                            ? onComplete
+                            : viewModel.next,
                         child: Text(viewModel.buttonLabel),
                       ),
                     ),

@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:regelmaessig/main.dart';
@@ -9,6 +10,7 @@ import 'package:regelmaessig/widgets/cycle/cycle_calendar.dart';
 import 'support/memory_tracking_storage.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('Home shows the design without gear or preview badge', (
     tester,
   ) async {
