@@ -66,7 +66,7 @@ class SqlCipherTrackingStorage implements TrackingStorage {
           throw StateError('SQLCipher is unavailable');
         }
         await db.execute('PRAGMA temp_store = MEMORY');
-        await db.execute('PRAGMA secure_delete = ON');
+        await db.rawQuery('PRAGMA secure_delete = ON');
       },
       onCreate: (db, version) async {
         await _createSchema(db, cipher);
