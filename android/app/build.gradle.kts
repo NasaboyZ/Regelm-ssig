@@ -41,7 +41,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("upload")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 }
@@ -60,12 +60,24 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders"
     dependsOn(buildTransferLibrary)
 }
 
-tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+val uploadSigningVariables = listOf(
+    "CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD",
+)
+val requireUploadSigning by tasks.registering {
     doFirst {
-        for (name in listOf("CM_KEYSTORE_PATH", "CM_KEYSTORE_PASSWORD", "CM_KEY_ALIAS", "CM_KEY_PASSWORD")) {
+        for (name in uploadSigningVariables) {
             require(!System.getenv(name).isNullOrBlank()) { "Release signing requires $name" }
         }
     }
+}
+
+// Local release APKs can use the developer key. Play bundles require the upload key.
+val uploadSigningRequested = uploadSigningVariables.any { System.getenv(it) != null }
+tasks.matching {
+    it.name == "packageReleaseBundle" || it.name == "signReleaseBundle" ||
+        (uploadSigningRequested && it.name == "preReleaseBuild")
+}.configureEach {
+    dependsOn(requireUploadSigning)
 }
 
 dependencies {

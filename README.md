@@ -65,9 +65,20 @@ flutter build apk --release
 flutter build appbundle --release
 ```
 
-Für einen installierbaren Release die vier Signing-Variablen aus dem nächsten
-Abschnitt bereitstellen. Ohne Upload-Keystore erstellt Gradle keinen signierten
-Store-Release. Flutter-Assets einschliesslich Schriften und Rive-Dateien liegen im Repository.
+`flutter run -d "${DEVICE_ID}"` startet den Debug-Build mit Dev-Banner.
+`flutter run --release -d "${DEVICE_ID}"` startet den Release-Build.
+Auf dem iPhone verwendet Flutter für Debug-Sitzungen Xcode. Falls die App
+das Dev-Banner zeigt und Flutter bei der Suche nach dem Dart VM Service wartet,
+kann sich ein zweites Terminal über USB verbinden. Dazu die aktuelle
+Dart-VM-Service-URL aus der Xcode-Debugkonsole übernehmen:
+
+```sh
+flutter attach -d "${DEVICE_ID}" --debug-url "${VM_SERVICE_URL}"
+```
+
+Für lokale Android-Release-APKs verwendet Gradle den Debug-Schlüssel, wenn
+kein Upload-Keystore konfiguriert ist. Für das Play-App-Bundle werden die
+vier Signing-Variablen aus dem nächsten Abschnitt benötigt.
 
 ## Codemagic und Google Play
 
