@@ -24,6 +24,7 @@ kopiert und anhand der tatsächlichen Beobachtung ausgefüllt.
 - [006: Aktueller Stand des MLQR-Transferproblems](006_transferproblem_aktueller_stand.md)
 - [007: MLQR-Transfer-Durchbruch durch kompaktere Sequenz](007_mlqr_transfer_durchbruch.md)
 - [010: Die App startet auf dem iPhone, aber die Einträge fehlen](010_iphone_start_und_speicherung.md)
+- [011: Warum startet die App auf einem Gerät und auf dem anderen nicht?](011_app_start_android_und_iphone.md)
 
 ## Vorlage
 
